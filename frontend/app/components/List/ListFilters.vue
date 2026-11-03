@@ -81,7 +81,7 @@ const activeAdvancedCount = computed(() => {
   return advancedFilters.value.filter((c) => c.field in applied).length;
 });
 
-// Start expanded when advanced filters are already active (e.g. coming back)
+// Start expanded when advanced filters are already active (e.g. a deep link)
 const advancedOpen = ref(activeAdvancedCount.value > 0);
 
 const emitChange = () => emit("change");

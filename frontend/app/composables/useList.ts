@@ -30,6 +30,18 @@ export const useList = (service: ServiceInterface) => {
     filtersStore.setPresets(service.modelName, service.quickFilters);
   }
 
+  // Deep links such as `/students?attivo=0` pre-set filters. The params are
+  // consumed once and dropped from the URL, so a later manual filter change
+  // or a reload doesn't resurrect the stale link values.
+  const route = useRoute();
+  const consumed = filtersStore.applyQuery(service.modelName, route.query);
+  if (consumed.length) {
+    const rest = Object.fromEntries(
+      Object.entries(route.query).filter(([key]) => !consumed.includes(key)),
+    );
+    useRouter().replace({ query: rest });
+  }
+
   const list = ref<Row[]>([]);
   const loading = ref(false);
   const error = ref<string | null>(null);

@@ -72,6 +72,8 @@ Centralized Pinia store that caches dropdown/select options. Populated from API 
 - `type` drives widget and default operator: `text` → `contains` (debounced), `select` → `equals` (static `options` until LookupStore exists), `dateRange` → `between` with `[from, to]` as `"YYYY-MM-DD"` strings, either end `null` (open range).
 - `stores/filters.ts` (`useFiltersStore`) holds values per model; `useList` registers the config (`initFilters`) and sends `getAppliedFilters()` in the POST body as `{ filters: { field: { value, relative } } }`. `clearFilters` resets to defaults, not to empty.
 - Virtual fields (e.g. `search` over nome + cognome) are allowed: the backend maps them to columns.
+- Filters live as long as the list page: `initFilters` resets them to their defaults on every mount (like page/sort/limit in `useList`), so a list never inherits the filters of a previous visit.
+- Deep links: `useList` feeds `route.query` to `filtersStore.applyQuery`, so `/students?attivo=0` opens the list pre-filtered on top of the defaults (scalar `text`/`select` filters only; a select value must be one of its `options`). The consumed params are stripped from the URL.
 - Backend: controllers `use HandlesListQuery` and whitelist `filterable()` (field → `relative` + `columns`, or `apply` callback for derived fields such as a model scope) and `sortable()`. Unknown filters/operators → 422; unknown sort → default. Never pass request input to `orderBy` directly.
 
 ### Dates & derived fields

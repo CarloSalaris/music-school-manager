@@ -4,8 +4,9 @@
  * Entity-agnostic: a list registers its filter definitions (from the
  * service's `filtersConfig`) via `initFilters`, filter components write
  * values with `setFilter`, and `useList` reads `getAppliedFilters` to build
- * the request body. Values survive in-app navigation, so returning to a list
- * restores the filters the user left there.
+ * the request body. Filters live as long as the list page, like page, sort
+ * and limit in `useList`: every visit re-registers them and starts from their
+ * defaults.
  */
 import { defineStore } from "pinia";
 import type {
@@ -82,20 +83,41 @@ export const useFiltersStore = defineStore("FiltersStore", {
 
   actions: {
     /**
-     * Registers a model's filters and seeds missing values with defaults.
-     * Values already set (e.g. coming back to the list) are kept.
+     * Registers a model's filters and resets their values to the defaults.
+     * Called each time a list mounts, so no visit inherits the filters of a
+     * previous one.
      */
     initFilters(model: string, configs: FilterConfig[]) {
-      const current = this.values[model] ?? {};
       this.configs[model] = configs;
-      this.values[model] = Object.fromEntries(
-        configs.map((config) => [
-          config.field,
-          config.field in current
-            ? (current[config.field] ?? null)
-            : cloneValue(config.default ?? null),
-        ]),
-      );
+      this.clearFilters(model);
+    },
+
+    /**
+     * Applies filter values coming from URL query params (e.g. a dashboard
+     * link to `/students?attivo=0`) on top of the defaults. Only scalar
+     * filters are supported, and a select value must be one of its static
+     * options; anything else is ignored.
+     *
+     * @returns the query keys that were consumed (empty → nothing changed)
+     */
+    applyQuery(
+      model: string,
+      query: Record<string, string | null | (string | null)[]>,
+    ): string[] {
+      const matches = (this.configs[model] ?? []).filter((config) => {
+        const raw = query[config.field];
+        if (typeof raw !== "string" || config.type === "dateRange") return false;
+        return (
+          config.type !== "select" ||
+          !config.options ||
+          config.options.some((option) => option.value === raw)
+        );
+      });
+
+      for (const config of matches) {
+        this.setFilter(model, config.field, query[config.field] as string);
+      }
+      return matches.map((config) => config.field);
     },
 
     setFilter(model: string, field: string, value: FilterValue) {

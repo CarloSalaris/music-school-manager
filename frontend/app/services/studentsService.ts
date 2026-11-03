@@ -75,7 +75,7 @@ const studentsService: ServiceInterface = {
         { label: "Non attivi", value: "0" },
       ],
       quick: true,
-      default: "1",
+      // default: "1",
     },
 
     // Advanced filters — collapsible panel

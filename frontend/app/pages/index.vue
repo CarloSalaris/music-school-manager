@@ -11,31 +11,48 @@
     <div v-else-if="error" class="text-red-600 py-4">{{ error }}</div>
 
     <div v-else-if="stats" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <!-- One card per category; the whole card links to its list. -->
-      <NuxtLink to="/students" class="block">
-        <Card
-          class="cursor-pointer transition-all hover:shadow-md hover:ring-1 hover:ring-emerald-300"
-        >
-          <template #title>Allievi</template>
-          <template #content>
-            <div class="flex items-end gap-8">
-              <div>
-                <div class="text-4xl font-bold">{{ stats.active }}</div>
-                <div class="text-sm text-muted-color">Iscritti attivi</div>
+      <!-- One card per category. The whole card opens the unfiltered list, and
+           the counters inside link to the list pre-filtered by status. -->
+      <Card
+        class="relative cursor-pointer transition-all hover:shadow-md hover:ring-1 hover:ring-emerald-300"
+      >
+        <template #title>
+          <!-- Stretched link: its ::after covers the entire card. Anchors
+               can't nest, so the counters below sit above it with z-10. -->
+          <NuxtLink
+            to="/students"
+            class="after:absolute after:inset-0 after:rounded-border focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary"
+          >
+            Allievi
+          </NuxtLink>
+        </template>
+        <template #content>
+          <div class="flex items-end gap-8">
+            <NuxtLink
+              :to="{ path: '/students', query: { attivo: '1' } }"
+              class="group relative z-10"
+            >
+              <div class="text-4xl font-bold">{{ stats.active }}</div>
+              <div class="text-sm text-muted-color group-hover:underline">
+                Iscritti attivi
               </div>
+            </NuxtLink>
 
-              <!-- TODO: make this clickable to the students list filtered by
-                   inactive, to follow up with them (questions, offers...). -->
-              <div v-if="inactive > 0">
-                <div class="text-4xl font-bold text-yellow-600">
-                  {{ inactive }}
-                </div>
-                <div class="text-sm text-yellow-600">Non attivi</div>
+            <NuxtLink
+              v-if="inactive > 0"
+              :to="{ path: '/students', query: { attivo: '0' } }"
+              class="group relative z-10"
+            >
+              <div class="text-4xl font-bold text-yellow-600">
+                {{ inactive }}
               </div>
-            </div>
-          </template>
-        </Card>
-      </NuxtLink>
+              <div class="text-sm text-yellow-600 group-hover:underline">
+                Non attivi
+              </div>
+            </NuxtLink>
+          </div>
+        </template>
+      </Card>
     </div>
   </div>
 </template>
