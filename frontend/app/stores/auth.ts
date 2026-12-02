@@ -1,7 +1,7 @@
 /**
  * AuthStore — authentication state management.
  *
- * Manages the JWT token and current user data.
+ * Manages the Sanctum API token and current user data.
  * Used by fetchApi to inject Authorization headers
  * and handle 401 auto-logout.
  *

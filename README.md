@@ -3,8 +3,8 @@
 Full-stack management system for a small/medium music school.
 Tracks students, teachers, courses, individual & group lessons, recitals.
 
-> 🚧 **Early work in progress.** First full CRUD (Students) is working end-to-end.
-> Built incrementally as a portfolio project — see [roadmap](#features) for what's next.
+> 🚧 **Work in progress.** Students are complete end-to-end (CRUD, filters, dashboard stats);
+> the other entities come next. Built incrementally as a portfolio project — see [roadmap](#features).
 
 ## Demo
 
@@ -18,21 +18,24 @@ Tracks students, teachers, courses, individual & group lessons, recitals.
 
 ## Features
 
-Current (`v0.1.0`):
+Current (`v0.2.0`):
 
 - Full CRUD for Students (list, create, edit, delete)
 - Paginated, sortable data table
+- Quick and advanced list filters (text, select, date range), declared per entity and whitelisted on the backend
+- Dashboard with live student stats; its counters deep-link to the pre-filtered list
 - Modal-driven forms with centralized submit/delete handling
 - Recursive dirty tracking (only declared fields, treats `null`/`""` as equal)
 - Service-driven architecture: each entity declares its config, composables consume it
 - Event-bus-based list refresh after mutations
 - Server-side validation via Laravel Form Requests
+- Custom PrimeVue theme with a persisted dark mode
 
 Roadmap:
 
 - Authentication & role-based access
 - Instruments, Teachers, Lessons, Enrollments, Attendance, Recitals
-- Filters, lookups, and saved filter presets
+- Lookups and saved filter presets
 - Tests (Vitest for composables, Pest for API)
 
 ## Prerequisites
