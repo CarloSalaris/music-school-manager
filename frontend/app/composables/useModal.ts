@@ -72,6 +72,7 @@ export const useModal = () => {
         modalConfig,
         submitForm: formInstance.submitForm,
         fetchDelete: formInstance.fetchDelete,
+        getSubmitError: () => formInstance.error.value,
       },
       onClose: (options) => {
         const closeData: ModalCloseData = {

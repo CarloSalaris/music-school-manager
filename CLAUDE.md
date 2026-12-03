@@ -57,6 +57,7 @@ Every entity (Students, Teachers, Instruments...) defines a service that impleme
 - Inner form components (e.g. `StudentsForm`) only declare fields — no `<form>` tag, no submit/delete buttons, no router push
 - `useModal()` opens a modal with a config (the entity's `service`, component to load, fields to prefill, submit options)
 - `ModalStore` (Pinia) is the bridge between `GlobalModal` and the form component
+- PrimeVue makes the dialog's `data` reactive, which unwraps any ref put in it into a snapshot taken at open time: pass getters instead (e.g. `getSubmitError` in `useModal`)
 
 ### Dirty checking
 Recursive comparison of declared fields only (those listed in `service.fields`). Treats `null` and `""` as equal. Logs differences when `debugDirty = true` for troubleshooting.

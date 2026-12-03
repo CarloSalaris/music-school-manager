@@ -56,6 +56,9 @@ type DialogRef = {
         form: ModalForm,
       ) => Promise<ModalForm | null | undefined | false>;
       fetchDelete: (id: unknown) => Promise<unknown>;
+      // A getter, not the ref: PrimeVue makes `data` reactive, which would
+      // unwrap the ref into a snapshot taken when the dialog opens
+      getSubmitError: () => unknown;
     };
     close: (result?: { action: string }) => void;
   };
@@ -67,6 +70,7 @@ const modalStore = useModalStore();
 const modalConfig = computed(() => dialogRef?.value.data.modalConfig);
 const submitForm = dialogRef?.value.data.submitForm;
 const fetchDelete = dialogRef?.value.data.fetchDelete;
+const getSubmitError = dialogRef?.value.data.getSubmitError;
 
 const loading = computed(() => modalStore.loading);
 const form = computed(() => modalStore.form ?? {});
@@ -94,6 +98,7 @@ onBeforeUnmount(() => {
 });
 
 async function onConfirm() {
+  modalStore.error = null;
   const submitOptions = {
     filterFields: true,
     notifyError: false,
@@ -104,7 +109,19 @@ async function onConfirm() {
   if (result) {
     modalStore.$patch({ form: toRaw(result) });
     dialogRef?.value.close({ action: "submit" });
+    return;
   }
+
+  // No error means the submit was skipped (one already in flight).
+  // Validation errors (422) go to the inner form, shown under each field;
+  // anything else would be invisible there, so it gets a toast.
+  const error = getSubmitError?.() as {
+    errors?: unknown;
+    error?: string;
+  } | null;
+  if (!error) return;
+  modalStore.error = error;
+  if (!error.errors) toastError(error.error ?? "Errore nel salvataggio");
 }
 
 async function onDelete() {
