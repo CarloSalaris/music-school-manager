@@ -26,9 +26,6 @@ export const useList = (service: ServiceInterface) => {
       .filtersConfig({ role })
       .filter((config) => !config.excludedRoles?.includes(role)),
   );
-  if (service.quickFilters) {
-    filtersStore.setPresets(service.modelName, service.quickFilters);
-  }
 
   // Deep links such as `/students?attivo=0` pre-set filters. The params are
   // consumed once and dropped from the URL, so a later manual filter change
@@ -52,9 +49,6 @@ export const useList = (service: ServiceInterface) => {
     last_page: 1,
   });
 
-  // TODO: populate from API response lookups via LookupStore
-  const options = ref<Record<string, unknown>>({});
-
   const currentPage = ref(1);
   const currentSort = ref(service.sortBy[0]);
   const currentDirection = ref<"ASC" | "DESC">(service.sortBy[1]);
@@ -65,8 +59,6 @@ export const useList = (service: ServiceInterface) => {
     event: string;
     handler: (e: unknown) => void;
   }> = [];
-
-  const getEventName = () => `${service.modelName}:refreshList`;
 
   // Only the latest request may write the list: with debounced filters an
   // older, slower response could otherwise overwrite a newer one.
@@ -131,13 +123,19 @@ export const useList = (service: ServiceInterface) => {
     fetchList();
   };
 
+  // `Model:refreshList` after CRUD (same page), `Model:filtersApplied` from
+  // the filter components (back to page 1)
   const activateEventListener = () => {
-    const eventName = getEventName();
-    if (activeListeners.some((l) => l.event === eventName)) return;
-
-    const handler = () => fetchList();
-    useListen(eventName, handler);
-    activeListeners.push({ event: eventName, handler });
+    const listeners: Record<string, () => void> = {
+      [`${service.modelName}:refreshList`]: fetchList,
+      [`${service.modelName}:filtersApplied`]: applyFilters,
+    };
+    for (const [event, run] of Object.entries(listeners)) {
+      if (activeListeners.some((l) => l.event === event)) continue;
+      const handler = () => run();
+      useListen(event, handler);
+      activeListeners.push({ event, handler });
+    }
   };
 
   const deactivateEventListener = () => {
@@ -156,7 +154,6 @@ export const useList = (service: ServiceInterface) => {
     loading,
     error,
     pagination,
-    options,
     currentSort,
     currentDirection,
     fetchList,

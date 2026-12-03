@@ -1,33 +1,27 @@
 <template>
-  <div class="flex flex-col gap-1">
-    <label
-      :for="inputId"
-      class="text-sm font-medium text-surface-700 dark:text-surface-200"
-    >
-      {{ config.label }}
-    </label>
-
+  <!-- No config: the filter is hidden for the current role (excludedRoles) -->
+  <FormGroup v-if="config" :label="config.label" :input-id="inputId">
     <IconField v-if="type === 'text'">
       <InputIcon class="pi pi-search" />
       <InputText
         :id="inputId"
-        :model-value="modelValue ?? ''"
+        :model-value="value ?? ''"
         class="w-full"
-        @update:model-value="emit('update:modelValue', $event)"
+        @update:model-value="setValue(field, $event, { debounced: true })"
       />
     </IconField>
 
     <Select
       v-else-if="type === 'select'"
       :input-id="inputId"
-      :model-value="modelValue"
+      :model-value="value"
       :options="config.options ?? []"
       option-label="label"
       option-value="value"
       placeholder="Tutti"
       show-clear
       class="w-full"
-      @update:model-value="emit('update:modelValue', $event ?? null)"
+      @update:model-value="setValue(field, $event ?? null)"
     />
 
     <div v-else-if="type === 'dateRange'" class="flex gap-2">
@@ -54,29 +48,33 @@
         @update:model-value="onRangeChange(1, $event)"
       />
     </div>
-  </div>
+  </FormGroup>
 </template>
 
 <script setup>
-// Renders one filter input according to its FilterConfig type.
-// Stateless: the value lives in FiltersStore, owned by the parent.
+// Ready-made input for one filter, picked by field name inside <Filters>:
+//   <FiltersField field="search" />
+// The widget follows the filter's `type` in service.filtersConfig; the value
+// lives in FiltersStore. For anything custom, use useFilters() directly.
 const props = defineProps({
-  model: { type: String, required: true },
-  config: { type: Object, required: true },
-  modelValue: { type: [String, Array], default: null },
+  field: { type: String, required: true },
 });
-const emit = defineEmits(["update:modelValue"]);
 
-const type = computed(() => props.config.type ?? "text");
-const inputId = computed(() => `filter-${props.model}-${props.config.field}`);
+const model = inject(filtersModelKey);
+const { getConfig, getValue, setValue } = useFilters(model);
+
+const config = computed(() => getConfig(props.field));
+const value = computed(() => getValue(props.field));
+const type = computed(() => config.value?.type ?? "text");
+const inputId = `filter-${model}-${props.field}`;
 const range = computed(() =>
-  Array.isArray(props.modelValue) ? props.modelValue : [null, null],
+  Array.isArray(value.value) ? value.value : [null, null],
 );
 
 // Range ends are stored as local "YYYY-MM-DD" strings (see utils/dates)
 function onRangeChange(index, date) {
   const next = [...range.value];
   next[index] = toIsoDate(date);
-  emit("update:modelValue", next);
+  setValue(props.field, next);
 }
 </script>

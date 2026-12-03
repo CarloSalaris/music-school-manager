@@ -1,10 +1,11 @@
 import GlobalModal from "~/components/GlobalModal.vue";
 import type { Component } from "vue";
+import type { ServiceInterface } from "~/types/serviceInterface";
 
 interface ModalConfig {
   id?: number;
   title: string;
-  model: string;
+  service: ServiceInterface;
   event: string;
   component: string | Component;
   fields?: Record<string, unknown>;
@@ -31,7 +32,6 @@ export const useModal = () => {
       component: config.component,
       id: config.id ?? null,
       title: config.title.replace("$$", config.id ? "Modifica" : "Aggiungi"),
-      model: config.model,
       event: config.event,
       fields: config.fields ?? {},
       prefill: config.prefill ?? {},
@@ -43,13 +43,8 @@ export const useModal = () => {
       onClose: config.onClose,
     };
 
-    // Dynamically import the correct service
-    const importedService = (
-      await import(`~/services/${modalConfig.model}Service.ts`)
-    ).default;
-
     // Create a useForm instance and load the record
-    const formInstance = useForm(importedService);
+    const formInstance = useForm(config.service);
     await formInstance.fetchForm(modalConfig.id ?? undefined);
 
     // For new records, apply prefill/fields defaults

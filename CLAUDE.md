@@ -28,10 +28,12 @@ Internal management system for a small music school (~100-200 students, 10-15 te
 ### Components
 Component file names must start with their parent folder name:
 - ✅ `app/components/Students/StudentsForm.vue`
-- ✅ `app/components/Students/StudentsListFilters.vue`
+- ✅ `app/components/Filters/FiltersStudents.vue`
 - ❌ `app/components/Students/Form.vue` (causes auto-import collisions)
 
-This ensures unique auto-imported component names like `StudentsForm`, `StudentsListFilters`.
+This ensures unique auto-imported component names like `StudentsForm`, `FiltersStudents`.
+
+Never reuse a PrimeVue component name (`Form`, `FormField`, `Row`, …): the PrimeVue auto-import claims it before ours, silently. That's why the label + input + error wrapper is `Form/FormGroup.vue`.
 
 ### Services
 - `app/services/studentsService.ts` — concrete service implementing `ServiceInterface`
@@ -53,7 +55,7 @@ Every entity (Students, Teachers, Instruments...) defines a service that impleme
 ### Modal-driven CRUD
 - `GlobalModal` is a generic modal that handles submit/delete/extra-button
 - Inner form components (e.g. `StudentsForm`) only declare fields — no `<form>` tag, no submit/delete buttons, no router push
-- `useModal()` opens a modal with a config (component to load, fields to prefill, submit options)
+- `useModal()` opens a modal with a config (the entity's `service`, component to load, fields to prefill, submit options)
 - `ModalStore` (Pinia) is the bridge between `GlobalModal` and the form component
 
 ### Dirty checking
@@ -66,9 +68,27 @@ Recursive comparison of declared fields only (those listed in `service.fields`).
 ### Lookup store
 Centralized Pinia store that caches dropdown/select options. Populated from API responses (every list/form response can include a `lookups` object).
 
+### List page
+- `List/ListIndex.vue` renders the header + add button, the `#filters` slot and the lazy `DataTable`, and wires `useList` and its events. It knows nothing about forms: it emits `add` and `row-click` (the row), and the page decides — open a modal (Students) or navigate to an edit page.
+  ```vue
+  <ListIndex :service="studentsService" @add="onAdd" @row-click="onEdit">
+    <template #filters><FiltersStudents /></template>
+  </ListIndex>
+  ```
+- Columns live only in `service.listConfig.columns`: `{ label, field, sortable?, formatter?, align?, headerClass?, bodyClass? }`. `align` aligns header and cells together; the class props map to PrimeVue `Column`'s. `title` (plural) and `itemLabel` (singular, lowercase) feed the header and the add button. A `sortable` column must also be listed in the controller's `sortable()`.
+- Keep `ListIndex` strings gender-neutral ("Nessun risultato…") so they fit every entity. Add slots/props only when an entity needs them.
+
 ### List filters
-- Declared per entity in `service.filtersConfig` (`FilterConfig`): `quick: true` → always-visible bar, otherwise → collapsible "Filtri avanzati" panel.
-- Rendered by the generic `List/ListFilters.vue` (`<ListFilters :model="service.modelName" @change="applyFilters" />`) — no per-entity filter components.
+- Three distinct concepts, don't mix them up: **filters** (always visible), **advanced filters** (collapsible "Filtri avanzati" panel) and **quick filters** (button groups next to the title — not implemented yet, see the TODO in `serviceInterface.ts`).
+- Declared per entity in `service.filtersConfig` (`FilterConfig`: field, label, type, default, options…); `advanced: true` marks the advanced ones (panel badge, auto-open when active).
+- Laid out per entity in `Filters/FiltersXxx.vue`, which wraps the generic `Filters/Filters.vue` shell: default slot → filters, `#advanced` slot → advanced panel; the shell adds the panel toggle and "Reimposta".
+  ```vue
+  <Filters :model="studentsService.modelName">
+    <FiltersField field="search" class="min-w-64 flex-1" />
+    <template #advanced><FiltersField field="data_nascita" /></template>
+  </Filters>
+  ```
+- `<FiltersField field="…">` is the ready-made widget for a configured filter. For a custom input, use `useFilters(model)`: `getValue`, `setValue(field, value, { debounced })`, `reset`. Changes reach the list through the event bus (`Model:filtersApplied` → `useList` goes back to page 1).
 - `type` drives widget and default operator: `text` → `contains` (debounced), `select` → `equals` (static `options` until LookupStore exists), `dateRange` → `between` with `[from, to]` as `"YYYY-MM-DD"` strings, either end `null` (open range).
 - `stores/filters.ts` (`useFiltersStore`) holds values per model; `useList` registers the config (`initFilters`) and sends `getAppliedFilters()` in the POST body as `{ filters: { field: { value, relative } } }`. `clearFilters` resets to defaults, not to empty.
 - Virtual fields (e.g. `search` over nome + cognome) are allowed: the backend maps them to columns.
@@ -81,7 +101,7 @@ Centralized Pinia store that caches dropdown/select options. Populated from API 
 - Don't store values derivable from other columns (e.g. `is_minorenne` from `data_nascita`): expose them as an appended model accessor plus a query scope for filtering.
 
 ### Event bus for inter-component refresh
-Convention: `Model:action` (e.g. `Students:refreshList`, `Students:refreshForm`). Used to trigger refresh in sibling components after CRUD operations.
+Convention: `Model:action` (e.g. `Students:refreshList`, `Students:filtersApplied`, `Students:refreshForm`). Used to trigger refresh in sibling components after CRUD operations.
 
 ### App shell
 - `layouts/default.vue` holds the shell: `AppTopbar`, an overlay PrimeVue `Drawer` hosting `AppSidebar`, the page `<slot />`, and `<DynamicDialog />` (required for modal-driven CRUD — keep it).

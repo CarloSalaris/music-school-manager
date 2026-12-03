@@ -12,7 +12,6 @@ import { defineStore } from "pinia";
 import type {
   AppliedFilter,
   FilterConfig,
-  FilterPreset,
   FilterRelative,
   FilterType,
   FilterValue,
@@ -39,14 +38,12 @@ const cloneValue = (value: FilterValue): FilterValue =>
 interface FiltersState {
   configs: Record<string, FilterConfig[]>;
   values: Record<string, Record<string, FilterValue>>;
-  presets: Record<string, FilterPreset[]>;
 }
 
 export const useFiltersStore = defineStore("FiltersStore", {
   state: (): FiltersState => ({
     configs: {},
     values: {},
-    presets: {},
   }),
 
   getters: {
@@ -74,11 +71,6 @@ export const useFiltersStore = defineStore("FiltersStore", {
         }
         return applied;
       },
-
-    getPresets:
-      (state) =>
-      (model: string): FilterPreset[] =>
-        state.presets[model] ?? [],
   },
 
   actions: {
@@ -132,10 +124,6 @@ export const useFiltersStore = defineStore("FiltersStore", {
           cloneValue(config.default ?? null),
         ]),
       );
-    },
-
-    setPresets(model: string, presets: FilterPreset[]) {
-      this.presets[model] = presets;
     },
   },
 });

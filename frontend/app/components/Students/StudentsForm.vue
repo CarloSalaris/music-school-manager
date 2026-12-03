@@ -2,53 +2,49 @@
   <div v-if="form" class="flex flex-col gap-4">
     <!-- Dati anagrafici -->
     <div class="grid grid-cols-2 gap-4">
-      <div class="flex flex-col gap-1">
-        <label class="text-sm font-medium text-surface-700 dark:text-surface-200">Nome *</label>
-        <InputText v-model="form.nome" />
-      </div>
-      <div class="flex flex-col gap-1">
-        <label class="text-sm font-medium text-surface-700 dark:text-surface-200">Cognome *</label>
-        <InputText v-model="form.cognome" />
-      </div>
+      <FormGroup label="Nome" input-id="students-nome" required>
+        <InputText id="students-nome" v-model="form.nome" />
+      </FormGroup>
+      <FormGroup label="Cognome" input-id="students-cognome" required>
+        <InputText id="students-cognome" v-model="form.cognome" />
+      </FormGroup>
     </div>
 
     <div class="grid grid-cols-2 gap-4">
-      <div class="flex flex-col gap-1">
-        <label class="text-sm font-medium text-surface-700 dark:text-surface-200">Email</label>
-        <InputText v-model="form.email" />
-      </div>
-      <div class="flex flex-col gap-1">
-        <label class="text-sm font-medium text-surface-700 dark:text-surface-200">Telefono</label>
-        <InputText v-model="form.telefono" />
-      </div>
+      <FormGroup label="Email" input-id="students-email">
+        <InputText id="students-email" v-model="form.email" />
+      </FormGroup>
+      <FormGroup label="Telefono" input-id="students-telefono">
+        <InputText id="students-telefono" v-model="form.telefono" />
+      </FormGroup>
     </div>
 
     <div class="grid grid-cols-2 gap-4">
-      <div class="flex flex-col gap-1">
-        <label class="text-sm font-medium text-surface-700 dark:text-surface-200">Data di nascita</label>
+      <FormGroup label="Data di nascita" input-id="students-data-nascita">
         <DatePicker
           v-model="dataNascita"
+          input-id="students-data-nascita"
           date-format="dd/mm/yy"
           show-icon
         />
-      </div>
-      <div class="flex flex-col gap-1">
-        <label class="text-sm font-medium text-surface-700 dark:text-surface-200">Codice fiscale</label>
-        <InputText v-model="form.codice_fiscale" />
-      </div>
+      </FormGroup>
+      <FormGroup label="Codice fiscale" input-id="students-codice-fiscale">
+        <InputText id="students-codice-fiscale" v-model="form.codice_fiscale" />
+      </FormGroup>
     </div>
 
     <!-- Stato attivo -->
     <div class="flex items-center gap-2">
       <Checkbox v-model="form.attivo" :binary="true" input-id="attivo" />
-      <label for="attivo" class="text-sm text-surface-700 dark:text-surface-200">Allievo attivo</label>
+      <label for="attivo" class="text-sm text-surface-700 dark:text-surface-200"
+        >Allievo attivo</label
+      >
     </div>
 
     <!-- Note -->
-    <div class="flex flex-col gap-1">
-      <label class="text-sm font-medium text-surface-700 dark:text-surface-200">Note</label>
-      <Textarea v-model="form.note" rows="3" />
-    </div>
+    <FormGroup label="Note" input-id="students-note">
+      <Textarea id="students-note" v-model="form.note" rows="3" />
+    </FormGroup>
   </div>
 </template>
 

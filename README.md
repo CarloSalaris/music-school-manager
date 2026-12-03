@@ -22,20 +22,20 @@ Current (`v0.2.0`):
 
 - Full CRUD for Students (list, create, edit, delete)
 - Paginated, sortable data table
-- Quick and advanced list filters (text, select, date range), declared per entity and whitelisted on the backend
+- List filters (always visible + collapsible advanced panel: text, select, date range), declared per entity and whitelisted on the backend
 - Dashboard with live student stats; its counters deep-link to the pre-filtered list
 - Modal-driven forms with centralized submit/delete handling
 - Recursive dirty tracking (only declared fields, treats `null`/`""` as equal)
 - Service-driven architecture: each entity declares its config, composables consume it
 - Event-bus-based list refresh after mutations
-- Server-side validation via Laravel Form Requests
+- Server-side validation via Laravel Form Requests, errors shown under each form field
 - Custom PrimeVue theme with a persisted dark mode
 
 Roadmap:
 
 - Authentication & role-based access
 - Instruments, Teachers, Lessons, Enrollments, Attendance, Recitals
-- Lookups and saved filter presets
+- Lookups, quick filters (button groups) and saved filter presets
 - Tests (Vitest for composables, Pest for API)
 
 ## Prerequisites

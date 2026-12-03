@@ -8,9 +8,8 @@
  * - Fields (form structure, defaults, dirty tracking)
  *
  * This file is consumed by:
- * - useList(studentsService) → paginated list with sort/filter
- * - useForm(studentsService) → CRUD form with dirty tracking
- * - useModal → dynamically imports this via modelName
+ * - <ListIndex :service="studentsService"> → list page (via useList)
+ * - useForm(studentsService) → CRUD form with dirty tracking (via useModal)
  */
 import type { ServiceInterface } from "~/types/serviceInterface";
 
@@ -20,79 +19,84 @@ const studentsService: ServiceInterface = {
 
   listConfig: {
     title: "Allievi",
+    itemLabel: "allievo",
     columns: [
-      {
-        label: "Cognome",
-        field: "cognome",
-        sort: { field: "cognome", defaultDirection: "ASC" },
-      },
       {
         label: "Nome",
         field: "nome",
-        sort: { field: "nome" },
+        sortable: true,
+      },
+      {
+        label: "Cognome",
+        field: "cognome",
+        sortable: true,
       },
       {
         label: "Email",
         field: "email",
+        sortable: true,
       },
       {
         label: "Telefono",
         field: "telefono",
+        sortable: true,
       },
       {
-        label: "Stato",
+        label: "Attivo",
         field: "attivo",
+        sortable: true,
         formatter: "boolean",
-        class: (row) => (row.attivo ? "text-green-600" : "text-red-500"),
-        sort: { field: "attivo" },
-      },
-    ],
-    actions: [
-      {
-        icon: "fas fa-trash",
-        title: "Elimina",
-        action: "delete",
-        special: { action: "delete" },
+        align: "center",
       },
     ],
   },
 
+  // Laid out by components/Filters/FiltersStudents.vue
   filtersConfig: (_user) => [
-    // Quick filters — always visible
     {
       // Virtual field: the backend matches every word against nome/cognome
       field: "search",
       label: "Cerca per nome o cognome",
       type: "text",
-      quick: true,
     },
     {
       field: "attivo",
       label: "Stato",
       type: "select",
       options: [
-        { label: "Attivi", value: "1" },
-        { label: "Non attivi", value: "0" },
+        {
+          label: "Attivi",
+          value: "1",
+        },
+        {
+          label: "Non attivi",
+          value: "0",
+        },
       ],
-      quick: true,
       // default: "1",
     },
-
-    // Advanced filters — collapsible panel
     {
       field: "is_minorenne",
-      label: "Minorenne",
+      label: "Under 18", // TODO: invert the logic (18+)
       type: "select",
       options: [
-        { label: "Sì", value: "1" },
-        { label: "No", value: "0" },
+        {
+          label: "Sì",
+          value: "1",
+        },
+        {
+          label: "No",
+          value: "0",
+        },
       ],
+      advanced: true,
     },
     {
       field: "data_nascita",
       label: "Data di nascita",
       type: "dateRange",
       default: [null, null],
+      advanced: true,
     },
   ],
 
@@ -100,7 +104,10 @@ const studentsService: ServiceInterface = {
   perPage: 50,
 
   fields: [
-    { name: "id", ignore: true },
+    {
+      name: "id",
+      ignore: true,
+    },
     { name: "nome" },
     { name: "cognome" },
     { name: "email" },
@@ -114,7 +121,10 @@ const studentsService: ServiceInterface = {
     { name: "genitore_cognome" },
     { name: "genitore_telefono" },
     { name: "genitore_email" },
-    { name: "attivo", default: true },
+    {
+      name: "attivo",
+      default: true,
+    },
     { name: "note" },
   ],
 };
