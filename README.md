@@ -8,7 +8,13 @@ Tracks students, teachers, courses, individual & group lessons, recitals.
 
 ## Demo
 
-![CRUD demo](./.github/assets/first-crud-demo.gif)
+![Demo: filters, sorting, pagination, modal editing and dark mode](./.github/assets/demo.gif)
+
+|                             List with filters                             |                      Validation and unsaved changes                       |                                 Dark mode                                 |
+| :-----------------------------------------------------------------------: | :-----------------------------------------------------------------------: | :-----------------------------------------------------------------------: |
+| [![List](./.github/assets/demo-list.png)](./.github/assets/demo-list.png) | [![Form](./.github/assets/demo-form.png)](./.github/assets/demo-form.png) | [![Dark](./.github/assets/demo-dark.png)](./.github/assets/demo-dark.png) |
+
+The GIF and screenshots are recorded by a script (`npm run demo` in `frontend/`, see the [guide](./frontend/README.md#run-it)).
 
 ## Stack
 

@@ -33,7 +33,14 @@ npm install
 npm run dev         # http://localhost:3000 — the only origin the API's CORS allows
 npm run typecheck   # vue-tsc over .ts and .vue files — run before committing
 npx eslint .        # lint
+npm run demo        # re-record the README GIF and screenshots (see below)
 ```
+
+`npm run demo` drives the running app with Playwright (`scripts/demo/record.mjs`)
+and writes `.github/assets/demo*.{gif,png}`. It needs freshly seeded data
+(`php artisan migrate:fresh --seed`: the seed is fixed, so every run shows the
+same students), the dev server on :3000 and `ffmpeg` on PATH. Nothing is saved.
+Playwright's browser is installed once with `npx playwright install chromium`.
 
 Start MySQL (Docker) and `php artisan serve` first. Changes to
 `nuxt.config.ts`, `app/theme/preset.ts` or Tailwind `@plugin` /
