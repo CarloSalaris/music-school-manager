@@ -11,9 +11,11 @@
       />
     </IconField>
 
+    <!-- The label's `for` can't name Select's combobox (a span): name it here -->
     <Select
       v-else-if="type === 'select'"
       :input-id="inputId"
+      :aria-label="config.label"
       :model-value="value"
       :options="config.options ?? []"
       option-label="label"
