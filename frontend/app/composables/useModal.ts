@@ -19,7 +19,8 @@ interface ModalConfig {
 }
 
 interface ModalCloseData {
-  action: string;
+  /** "" when the modal is dismissed without saving or deleting */
+  action: "submit" | "delete" | "";
   form: Record<string, unknown>;
 }
 
@@ -80,7 +81,9 @@ export const useModal = () => {
           form: modalStore.form ?? {},
         };
         modalConfig.onClose?.(closeData);
-        if (modalConfig.event) {
+        // Only a submit or a delete changes data: a dismissed modal has
+        // nothing for listeners (e.g. the list) to refresh
+        if (modalConfig.event && closeData.action) {
           sendEvent(modalConfig.event, closeData.form);
         }
         modalStore.$reset();
