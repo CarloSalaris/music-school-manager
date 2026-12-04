@@ -1,5 +1,9 @@
 import cloneDeep from "lodash-es/cloneDeep";
+import isEqualWith from "lodash-es/isEqualWith";
 import type { ServiceInterface } from "~/types/serviceInterface";
+
+const isBlank = (value: unknown) =>
+  value === null || value === undefined || value === "";
 
 export const useForm = (service: ServiceInterface) => {
   const { $fetchApi } = useNuxtApp();
@@ -164,7 +168,7 @@ export const useForm = (service: ServiceInterface) => {
   }
 
   // DIRTY TRACKING
-  // Compares original with current form to detect changes, chacking only declared fields (service.fields)
+  // Compares original with current form to detect changes, checking only declared fields (service.fields)
 
   const debugDirty = false; // Set to true to log dirty fields details
 
@@ -201,27 +205,12 @@ export const useForm = (service: ServiceInterface) => {
     return false;
   }
 
+  // Deep equality (objects, arrays, dates) where null, undefined and "" all
+  // mean "no value", at any depth: an emptied input doesn't count as a change
   function _isEqual(a: unknown, b: unknown): boolean {
-    if (a === b) return true;
-
-    // null, undefined and "" treated as equal
-    if (
-      (a === null || a === undefined || a === "") &&
-      (b === null || b === undefined || b === "")
-    )
-      return true;
-
-    // Date comparison
-    if (a instanceof Date && b instanceof Date) {
-      return a.getTime() === b.getTime();
-    }
-
-    // Object comparison
-    if (typeof a === "object" && typeof b === "object") {
-      return _isEqual(a, b);
-    }
-
-    return false;
+    return isEqualWith(a, b, (x, y) =>
+      isBlank(x) && isBlank(y) ? true : undefined,
+    );
   }
 
   function _getAllowedFields(): Record<string, unknown> {
