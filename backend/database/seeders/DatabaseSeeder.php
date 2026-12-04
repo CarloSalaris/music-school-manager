@@ -15,7 +15,10 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        // Fixed seed: every `migrate:fresh --seed` creates the same people, so
+        // the demo and its screenshots are reproducible. Faker seeds PHP's
+        // global mt_rand, so it applies to every factory below as well.
+        fake()->seed(2026);
 
         $this->call([
             StudentSeeder::class,
