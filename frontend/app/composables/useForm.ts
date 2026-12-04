@@ -78,7 +78,6 @@ export const useForm = (service: ServiceInterface) => {
     const opts = {
       filterFields: false,
       action: subForm.id ? "edit" : "add",
-      endpoint: service.endpointApi,
       notifySuccess: true,
       notifyError: true,
       successMessage: "Salvato",
