@@ -603,7 +603,8 @@ Convert at the widget with the helpers in [`utils/dates.ts`](app/utils/dates.ts)
 
 The dialogs are SweetAlert2 (options are `SweetAlertOptions`; `\n` in the text
 becomes a line break). This `useConfirm` replaces PrimeVue's, which is
-excluded in `nuxt.config.ts`.
+excluded in `nuxt.config.ts`. They take their colors from the PrimeVue theme,
+light and dark, through SweetAlert2's CSS variables in `main.css`.
 
 ## App shell and theming
 

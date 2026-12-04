@@ -49,6 +49,26 @@
   --p-checkbox-checked-focus-border-color: var(--dirty-color);
 }
 
+/* SweetAlert2 dialogs (useConfirm, useAlert) in the PrimeVue theme, light and
+   dark. Set on the container: SweetAlert2 declares its defaults on :root after
+   this file loads, so a :root override here would lose. */
 .swal2-container {
   z-index: 9999 !important;
+  --swal2-backdrop: var(--p-mask-background);
+  --swal2-background: var(--p-dialog-background);
+  --swal2-color: var(--p-dialog-color);
+  --swal2-border: 1px solid var(--p-dialog-border-color);
+  --swal2-border-radius: var(--p-dialog-border-radius);
+  --swal2-confirm-button-background-color: var(--p-button-primary-background);
+  --swal2-confirm-button-color: var(--p-button-primary-color);
+  --swal2-confirm-button-border-radius: var(--p-button-border-radius);
+  --swal2-deny-button-background-color: var(--p-button-danger-background);
+  --swal2-deny-button-color: var(--p-button-danger-color);
+  --swal2-deny-button-border-radius: var(--p-button-border-radius);
+  /* Outlined: in dark mode the filled secondary matches the dialog surface */
+  --swal2-cancel-button-background-color: transparent;
+  --swal2-cancel-button-color: var(--p-button-outlined-secondary-color);
+  --swal2-cancel-button-box-shadow: inset 0 0 0 1px
+    var(--p-button-outlined-secondary-border-color);
+  --swal2-cancel-button-border-radius: var(--p-button-border-radius);
 }
