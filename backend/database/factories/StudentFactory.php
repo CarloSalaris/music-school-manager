@@ -136,11 +136,10 @@ class StudentFactory extends Factory
         $hasOwnContact = $age >= self::OWN_CONTACT_AGE;
 
         $nome = $this->faker->firstName();
-        // Faker's it_IT list has "D'angelo": capitalize after the apostrophe too
-        $cognome = ucwords($this->faker->lastName(), "'");
+        $cognome = $this->surname();
         // Often, not always: in Italy a mother keeps her own surname
         $genitoreNome = $this->faker->firstName();
-        $genitoreCognome = $this->faker->boolean(70) ? $cognome : $this->faker->lastName();
+        $genitoreCognome = $this->faker->boolean(70) ? $cognome : $this->surname();
 
         $citta = $this->faker->randomElement(array_keys(self::TOWNS));
 
@@ -161,6 +160,12 @@ class StudentFactory extends Factory
             'attivo' => $this->faker->boolean(85),
             'note' => $this->faker->optional()->sentence(),
         ];
+    }
+
+    /** Faker's it_IT list has "D'angelo" and "De rosa": capitalize every part */
+    private function surname(): string
+    {
+        return ucwords($this->faker->lastName(), " '");
     }
 
     /** e.g. "347 123 4567" */
