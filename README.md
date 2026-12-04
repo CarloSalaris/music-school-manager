@@ -102,4 +102,6 @@ Open the project folder — Docker, backend, and frontend start automatically vi
 
 ## Architecture
 
-See [ARCHITECTURE.md](./ARCHITECTURE.md) for design decisions and patterns used.
+See [ARCHITECTURE.md](./ARCHITECTURE.md) for design decisions and patterns used,
+and the [frontend developer guide](./frontend/README.md) for how to use its
+building blocks (service contract, list, filters, modal forms).

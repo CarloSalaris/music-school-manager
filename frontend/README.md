@@ -1,75 +1,621 @@
-# Nuxt Minimal Starter
+# Frontend — developer guide
 
-Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
+How to use the building blocks of the Nuxt app: what each one does, how to
+wire it, and the rules that keep it working. For setup see the
+[root README](../README.md); for _why_ things are built this way see
+[ARCHITECTURE.md](../ARCHITECTURE.md).
 
-## Setup
+> Keep this file in step with the code: a change to a generic component's
+> props, slots or events, a composable's API, or the service contract updates
+> this guide in the same commit.
 
-Make sure to install dependencies:
+## Contents
+
+- [Run it](#run-it)
+- [Where things live](#where-things-live)
+- [Recipe: add a new entity](#recipe-add-a-new-entity)
+- [The service contract](#the-service-contract)
+- [List page — `ListIndex`](#list-page--listindex)
+- [Filters](#filters)
+- [Modal CRUD — `useModal` and the form component](#modal-crud--usemodal-and-the-form-component)
+- [`useForm`](#useform)
+- [Event bus](#event-bus)
+- [API calls — `$fetchApi`](#api-calls--fetchapi)
+- [Dates](#dates)
+- [Dialogs and toasts](#dialogs-and-toasts)
+- [App shell and theming](#app-shell-and-theming)
+- [Declared but not wired yet](#declared-but-not-wired-yet)
+
+## Run it
 
 ```bash
-# npm
 npm install
-
-# pnpm
-pnpm install
-
-# yarn
-yarn install
-
-# bun
-bun install
+npm run dev         # http://localhost:3000 — the only origin the API's CORS allows
+npm run typecheck   # vue-tsc over .ts and .vue files — run before committing
+npx eslint .        # lint
 ```
 
-## Development Server
+Start MySQL (Docker) and `php artisan serve` first. Changes to
+`nuxt.config.ts`, `app/theme/preset.ts` or Tailwind `@plugin` /
+`@custom-variant` need a dev server restart.
 
-Start the development server on `http://localhost:3000`:
+## Where things live
 
-```bash
-# npm
-npm run dev
+| Path                             | What                                                          |
+| -------------------------------- | ------------------------------------------------------------- |
+| `app/types/serviceInterface.ts`  | The service contract and every list/filter/field type         |
+| `app/services/xxxService.ts`     | One service per entity, implementing `ServiceInterface`       |
+| `app/composables/`               | `useList`, `useForm`, `useModal`, `useFilters`, events, toast |
+| `app/stores/`                    | Pinia stores: `filters`, `modal`, `auth`, `theme`, `ui`       |
+| `app/components/List/`           | `ListIndex` — generic list page                               |
+| `app/components/Filters/`        | `Filters` shell, `FiltersField`, one `FiltersXxx` per entity  |
+| `app/components/Form/`           | `FormGroup` — label + input + validation message              |
+| `app/components/GlobalModal.vue` | The modal that hosts every entity form                        |
+| `app/components/Xxx/`            | Entity components, e.g. `Students/StudentsForm.vue`           |
+| `app/config/navigation.ts`       | Sidebar entries                                               |
+| `app/utils/`                     | `$fetchApi`, date helpers                                     |
 
-# pnpm
-pnpm dev
+A component's file name starts with its folder name (`Filters/FiltersStudents.vue`,
+not `Filters/Students.vue`) so auto-imported names stay unique. Never name a
+component after a PrimeVue one (`Form`, `Row`, …): PrimeVue's auto-import wins
+silently.
 
-# yarn
-yarn dev
+## Recipe: add a new entity
 
-# bun
-bun run dev
+Example: `Teachers`. Students is the reference implementation: start from its
+files, and see the section linked in each step for the details.
+
+**Backend** (Laravel, mirrors `StudentsController`)
+
+1. Migration + model. Date-only columns cast to `date:Y-m-d`; derived values
+   (age, flags) are appended accessors + query scopes, not columns.
+2. Form requests (`StoreTeacherRequest`, `UpdateTeacherRequest`); dates
+   validate `date_format:Y-m-d`.
+3. Controller with `use HandlesListQuery`: `index`, `view`, `add`, `edit`,
+   `delete`, plus the `filterable()` and `sortable()` whitelists (see
+   [Server side](#server-side)).
+4. Routes in `routes/api.php`, same shape as the `students` group:
+
+   | Method   | Path                  | Used by                              |
+   | -------- | --------------------- | ------------------------------------ |
+   | `POST`   | `/teachers/index`     | `useList` — filtered page            |
+   | `GET`    | `/teachers/view/{id}` | `useForm.fetchForm`                  |
+   | `POST`   | `/teachers/add`       | `useForm.submitForm` (new)           |
+   | `POST`   | `/teachers/edit/{id}` | `useForm.submitForm` (edit)          |
+   | `DELETE` | `/teachers/delete`    | `useForm.fetchDelete`, body `{ id }` |
+
+**Frontend**
+
+1. `app/services/teachersService.ts` — [the service contract](#the-service-contract).
+2. `app/components/Filters/FiltersTeachers.vue` — [lays out the filters](#filters).
+3. `app/components/Teachers/TeachersForm.vue` — [the form fields](#the-form-component).
+4. `app/pages/teachers/index.vue` — [the page](#list-page--listindex).
+5. An entry in `app/config/navigation.ts`.
+
+**Check before you commit** — the two sides must agree:
+
+- every `sortable: true` column is in the controller's `sortable()`;
+- every filter in `filtersConfig` is in `filterable()` with the same operator
+  (`relative`), or the list request fails with a 422;
+- `service.fields` matches the form request's rules (only declared fields
+  are sent by the modal).
+
+## The service contract
+
+A service is a plain object typed `ServiceInterface`. The composables read it
+and know nothing else about the entity. Every property is documented in
+[`serviceInterface.ts`](app/types/serviceInterface.ts); this is the shape:
+
+```ts
+import type { ServiceInterface } from "~/types/serviceInterface";
+
+const teachersService: ServiceInterface = {
+  endpointApi: "/teachers", // leading slash
+  modelName: "Teachers", // event names (`Teachers:refreshList`) + FiltersStore key
+
+  listConfig: {
+    title: "Insegnanti", // page title (plural)
+    itemLabel: "insegnante", // singular, lowercase: "Aggiungi insegnante"
+    columns: [
+      {
+        label: "Cognome",
+        field: "cognome",
+        sortable: true,
+      },
+      {
+        label: "Attivo",
+        field: "attivo",
+        formatter: "boolean",
+        align: "center",
+      },
+    ],
+  },
+
+  filtersConfig: (_user) => [
+    {
+      field: "search",
+      label: "Cerca per nome o cognome",
+      type: "text",
+    },
+  ],
+
+  sortBy: ["cognome", "ASC"],
+  perPage: 50, // optional, default 50
+
+  fields: [
+    {
+      name: "id",
+      ignore: true,
+    },
+    { name: "nome" },
+    { name: "cognome" },
+    {
+      name: "attivo",
+      default: true,
+    },
+  ],
+};
+
+export default teachersService;
 ```
 
-## Production
+- **Columns** — `{ label, field, sortable?, formatter?, align?, headerClass?, bodyClass? }`.
+  `align` (`"center"` | `"right"`) aligns header and cells together;
+  `formatter: "boolean"` renders a check/cross icon. Columns are declared only
+  here, never in the page.
+- **Fields** — the form's shape. A field without `default` starts as `""`.
+  `ignore: true` excludes it from dirty tracking (use it for `id` and
+  display-only values). With `filterFields`, which the modal turns on, only
+  declared fields are sent to the API.
+- **filtersConfig** — a function of the current user (`{ role }`), so filters
+  can depend on the role. See [Filters](#filters).
 
-Build the application for production:
+## List page — `ListIndex`
 
-```bash
-# npm
-npm run build
+`List/ListIndex.vue` renders the page header with the add button, the
+`#filters` slot, the result count and a server-paged, server-sorted
+`DataTable`. It does not know about forms: it emits, and the page decides.
 
-# pnpm
-pnpm build
-
-# yarn
-yarn build
-
-# bun
-bun run build
+```vue
+<template>
+  <ListIndex :service="teachersService" @add="onAdd" @row-click="onEdit">
+    <template #filters>
+      <FiltersTeachers />
+    </template>
+  </ListIndex>
+</template>
 ```
 
-Locally preview production build:
+| API              | Description                                                     |
+| ---------------- | --------------------------------------------------------------- |
+| prop `service`   | The entity's `ServiceInterface`                                 |
+| emit `add`       | The "Aggiungi …" button was clicked                             |
+| emit `row-click` | A row was clicked; payload: the row object                      |
+| slot `filters`   | Filter bar, rendered above the table (usually `<FiltersXxx />`) |
 
-```bash
-# npm
-npm run preview
+Behaviour worth knowing:
 
-# pnpm
-pnpm preview
+- Page, sort and rows per page (10 / 25 / 50) live in `useList` and start
+  from the service defaults on every mount.
+- While mounted, the list listens for `Model:refreshList` (re-fetch, same
+  page) and `Model:filtersApplied` (re-fetch from page 1).
+- Strings are gender-neutral ("Nessun risultato…") so they fit any entity.
+  Add props or slots only when an entity actually needs them.
 
-# yarn
-yarn preview
+`useList(service)` is what `ListIndex` runs under the hood. Use it directly
+only for a list that `ListIndex` cannot render; it returns `list`, `loading`,
+`error`, `pagination`, `currentSort`, `currentDirection`, `fetchList`,
+`setPage`, `setLimit`, `setSort`, `applyFilters`, `activateEventListener`,
+`deactivateEventListener`.
 
-# bun
-bun run preview
+## Filters
+
+Three different things, don't mix them up:
+
+- **filters** — always visible in the filter bar;
+- **advanced filters** — inside the collapsible "Filtri avanzati" panel;
+- **quick filters** — button groups next to the title (not implemented yet).
+
+### 1. Declare them in the service
+
+```ts
+filtersConfig: (_user) => [
+  {
+    field: "search", // virtual: the backend maps it to nome + cognome
+    label: "Cerca per nome o cognome",
+    type: "text",
+  },
+  {
+    field: "attivo",
+    label: "Stato",
+    type: "select",
+    options: [
+      {
+        label: "Attivi",
+        value: "1",
+      },
+      {
+        label: "Non attivi",
+        value: "0",
+      },
+    ],
+  },
+  {
+    field: "data_nascita",
+    label: "Data di nascita",
+    type: "dateRange",
+    default: [null, null],
+    advanced: true, // counted by the panel badge, opens the panel when active
+  },
+],
 ```
 
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
+`type` picks the widget, the operator sent to the API and the value shape:
+
+| `type`      | Widget                         | Operator (`relative`) | Value                                          |
+| ----------- | ------------------------------ | --------------------- | ---------------------------------------------- |
+| `text`      | search input, debounced 400 ms | `contains`            | `string`                                       |
+| `select`    | `Select` with "Tutti" + clear  | `equals`              | one of `options[].value`                       |
+| `dateRange` | two `DatePicker`s              | `between`             | `["YYYY-MM-DD" \| null, "YYYY-MM-DD" \| null]` |
+
+Other options (`default`, `defaultRelative`, `excludedRoles`, `applyWhen`) are
+documented on `FilterConfig` in [`serviceInterface.ts`](app/types/serviceInterface.ts).
+A filter is sent only when it has a value (a non-empty scalar, or a range with
+at least one end), unless `applyWhen` says otherwise.
+
+### 2. Lay them out in `FiltersXxx.vue`
+
+```vue
+<template>
+  <Filters :model="teachersService.modelName">
+    <FiltersField field="search" class="min-w-64 flex-1" />
+    <FiltersField field="attivo" class="w-48" />
+
+    <template #advanced>
+      <FiltersField field="data_nascita" />
+    </template>
+  </Filters>
+</template>
+
+<script setup>
+import teachersService from "~/services/teachersService";
+</script>
+```
+
+- **`Filters`** — prop `model` (the service's `modelName`). Default slot →
+  filters; slot `advanced` → the collapsible panel. Adds the "Filtri avanzati"
+  toggle (only when `#advanced` is used) and "Reimposta".
+- **`FiltersField`** — prop `field`: renders the widget of that configured
+  filter. Must sit inside `<Filters>` (it reads the model from it). Renders
+  nothing when the filter is hidden for the current role (`excludedRoles`).
+
+"Reimposta" goes back to each filter's `default`, not to empty. The advanced
+panel starts open when an advanced filter is already active (e.g. from a deep
+link).
+
+### 3. Custom inputs — `useFilters(model)`
+
+For an input `FiltersField` doesn't cover, put your own input in the
+`<Filters>` slot and drive it with `useFilters`, called in a component's
+`<script setup>` with the model name. The list re-fetches by itself.
+
+```js
+const { getConfig, getValue, setValue, reset } = useFilters("Teachers");
+
+setValue("search", text, { debounced: true }); // while typing
+setValue("attivo", "1"); // at once
+reset(); // every filter back to its default
+```
+
+The value must keep the shape of the filter's `type` (see the table above).
+
+### Lifetime and deep links
+
+- Filters live as long as the list page: every mount resets them to their
+  defaults, like page and sort. A list never inherits a previous visit's filters.
+- `/teachers?attivo=0` opens the list pre-filtered on top of the defaults.
+  Only `text` and `select` filters can be set this way, and a `select` value
+  must be one of its `options`; other params are ignored. The consumed params
+  are removed from the URL.
+
+```vue
+<NuxtLink
+  :to="{ path: '/students', query: { attivo: '0' } }"
+>Non attivi</NuxtLink>
+```
+
+### Server side
+
+The list request is `POST {endpointApi}/index` with:
+
+- body `{ filters: { <field>: { value, relative } } }`
+- query `page`, `sort`, `direction` (`ASC` | `DESC`), `limit` (capped at 100)
+
+and the response is `{ data: Row[], pagination: { total, per_page, current_page, last_page } }`.
+
+The controller whitelists filters and sort columns through
+[`HandlesListQuery`](../backend/app/Http/Controllers/Concerns/HandlesListQuery.php).
+From `StudentsController`:
+
+```php
+use HandlesListQuery;
+
+public function index(Request $request)
+{
+    $query = Student::query();
+    $this->applyFilters($query, $request);
+    $this->applySort($query, $request, 'cognome');
+
+    return $this->paginatedResponse($query, $request);
+}
+
+protected function filterable(): array
+{
+    return [
+        'search' => ['columns' => ['nome', 'cognome'], 'relative' => 'contains'],
+        'attivo' => ['columns' => ['attivo'], 'relative' => 'equals'],
+        'data_nascita' => ['columns' => ['data_nascita'], 'relative' => 'between'],
+        // derived field: a callback instead of columns (e.g. a model scope)
+        'is_minorenne' => [
+            'relative' => 'equals',
+            'apply' => fn (Builder $query, $value) => $query->minorenne(
+                $this->booleanValue($value, 'is_minorenne'),
+            ),
+        ],
+    ];
+}
+
+protected function sortable(): array
+{
+    return ['nome', 'cognome', 'email', 'telefono', 'attivo'];
+}
+```
+
+- An unknown filter, a wrong operator or a malformed value → 422. An unknown
+  sort column → the default sort.
+- `contains` requires every word of the text to match one of the `columns`.
+- Never pass request input to `orderBy` yourself: go through `applySort`.
+
+## Modal CRUD — `useModal` and the form component
+
+Create and edit happen in `GlobalModal`, which owns the `<form>`, the submit
+and delete buttons and error handling. The entity form component only
+declares fields.
+
+### Opening the modal (the page)
+
+```vue
+<script setup>
+import { markRaw } from "vue";
+import teachersService from "~/services/teachersService";
+import TeachersForm from "~/components/Teachers/TeachersForm.vue";
+
+const modal = useModal();
+const modalConfig = {
+  title: "$$ insegnante", // "$$" → "Aggiungi" or "Modifica"
+  service: teachersService,
+  component: markRaw(TeachersForm),
+  event: "Teachers:refreshList",
+  size: "lg",
+};
+
+const onAdd = () => modal.open(modalConfig);
+const onEdit = (row) =>
+  modal.open({ ...modalConfig, id: row.id, showDelete: true });
+</script>
+```
+
+`open(config)` loads the record (with `id`) or builds an empty form from
+`service.fields`, then opens the dialog.
+
+| Option              | Default      | Description                                                                                                                |
+| ------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `service`           | —            | The entity's service                                                                                                       |
+| `component`         | —            | The form component: an imported component wrapped in `markRaw`, or its name as a string (resolved with `resolveComponent`) |
+| `title`             | —            | Dialog header; `$$` becomes "Aggiungi" / "Modifica"                                                                        |
+| `event`             | —            | Event sent after a submit or a delete (not when dismissed) with the form as payload — usually `Model:refreshList`          |
+| `id`                | —            | Record to edit; omit to create                                                                                             |
+| `fields`, `prefill` | `{}`         | Initial values for a **new** record (`prefill` wins on the same key); ignored when editing                                 |
+| `showDelete`        | `false`      | Shows "Elimina"; a boolean or `(form) => boolean`                                                                          |
+| `submitOptions`     | `{}`         | Passed to `useForm.submitForm` (see [`useForm`](#useform))                                                                 |
+| `confirmText`       | `"Conferma"` | Submit button label                                                                                                        |
+| `showFooter`        | `true`       | Hide the buttons for read-only content                                                                                     |
+| `size`              | `"md"`       | `sm` 25rem · `md` 40rem · `lg` 55rem · `xl` 70rem                                                                          |
+| `onClose`           | —            | `({ action, form }) => void`; `action` is `"submit"`, `"delete"` or `""` (dismissed)                                       |
+
+`modal.close()` closes the open modal from code.
+
+What the modal does for you:
+
+- submit sends only declared fields; on success it shows "Salvato" and closes;
+- a 422 puts Laravel's `errors` in `useModalStore().error`, shown under each field;
+  any other error becomes a toast;
+- delete asks for confirmation, then closes with `action: "delete"`.
+
+### The form component
+
+```vue
+<template>
+  <div class="flex flex-col gap-4">
+    <FormGroup
+      label="Nome"
+      input-id="teachers-nome"
+      required
+      :error="errors.nome?.[0]"
+    >
+      <InputText id="teachers-nome" v-model="form.nome" />
+    </FormGroup>
+
+    <FormGroup
+      label="Data di nascita"
+      input-id="teachers-data-nascita"
+      :error="errors.data_nascita?.[0]"
+    >
+      <DatePicker
+        v-model="dataNascita"
+        input-id="teachers-data-nascita"
+        date-format="dd/mm/yy"
+        show-icon
+      />
+    </FormGroup>
+  </div>
+</template>
+
+<script setup>
+const modalStore = useModalStore();
+
+// The form doesn't know it's in a modal: it reads and writes the ModalStore
+const form = computed(() => modalStore.form ?? {});
+// Laravel validation errors of the last submit: { field: [messages] }
+const errors = computed(() => modalStore.error?.errors ?? {});
+
+// The form keeps "YYYY-MM-DD"; DatePicker works with Date
+const dataNascita = computed({
+  get: () => parseIsoDate(form.value.data_nascita),
+  set: (date) => {
+    form.value.data_nascita = toIsoDate(date);
+  },
+});
+</script>
+```
+
+Rules:
+
+- no `<form>` tag, no submit/delete buttons, no router navigation — the modal
+  owns them (Enter in an input already submits);
+- bind inputs with `v-model="form.<field>"`; the field must be in `service.fields`;
+- input ids are `<entity>-<field>` so they stay unique on the page.
+
+`FormGroup` (`Form/FormGroup.vue`) is the label + input + error wrapper, used
+by forms and filters:
+
+| Prop       | Description                                                                                             |
+| ---------- | ------------------------------------------------------------------------------------------------------- |
+| `label`    | Label text                                                                                              |
+| `inputId`  | The input's id; set the same value as `id` (or `input-id` on PrimeVue inputs that take it) on the input |
+| `required` | Appends ` *` to the label                                                                               |
+| `error`    | Message shown under the input                                                                           |
+
+## `useForm`
+
+`useForm(service)` holds one record: `useModal` creates one per modal, so
+pages rarely call it directly. It returns:
+
+| Member                                   | Description                                                                                                                                              |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `form`, `original`                       | Current values and the last loaded/saved snapshot                                                                                                        |
+| `loading`, `error`                       | Request state; `error` holds the last failure (for a submit, the rejected API error)                                                                     |
+| `getInitForm(base?)`                     | Empty form from `service.fields`, overridden by `base`                                                                                                   |
+| `fetchForm(id?)`                         | `GET {endpointApi}/view/{id}`; no id → empty form                                                                                                        |
+| `submitForm(options?, form?)`            | `POST {endpointApi}/add` or `/edit/{id}`; returns the saved record or `false`                                                                            |
+| `fetchDelete(id, { askConfirm = true })` | `DELETE {endpointApi}/delete` with `{ id }`; returns `true`/`false`                                                                                      |
+| `isDirty(field?)`, `formIsDirty`         | Unsaved changes, on declared non-ignored fields only. Deep comparison (objects, arrays, dates); `null`, `undefined` and `""` count as equal at any depth |
+| `resetDirty()`                           | Takes the current values as the new snapshot                                                                                                             |
+| `onFormLeave()`                          | Asks to confirm when dirty; `true` if it's safe to leave                                                                                                 |
+
+`submitForm` options (`submitOptions` in `useModal`):
+
+| Option           | Default                        | Description                              |
+| ---------------- | ------------------------------ | ---------------------------------------- |
+| `filterFields`   | `false` (`true` in the modal)  | Send only fields declared in the service |
+| `action`         | `"edit"` if `id`, else `"add"` | Last segment of the URL                  |
+| `notifySuccess`  | `true`                         | Success toast                            |
+| `successMessage` | `"Salvato"`                    | Its text                                 |
+
+## Event bus
+
+A global `mitt` emitter for refreshes between components that don't share a
+parent. Names follow `Model:action`.
+
+```js
+const onRefresh = () => fetchSomething();
+onMounted(() => useListen("Teachers:refreshList", onRefresh));
+onBeforeUnmount(() => useStopListen("Teachers:refreshList", onRefresh));
+
+sendEvent("Teachers:refreshList", payload);
+```
+
+In dev builds every emit and listen is logged to the console (`LOG_EVENTS` in
+`useEvents.ts`). Always stop listening on unmount, passing the **same handler**:
+`useStopListen(type)` without a handler removes every listener of that type.
+
+| Event                  | Sent by                                      | Handled by                 |
+| ---------------------- | -------------------------------------------- | -------------------------- |
+| `Model:refreshList`    | `useModal` after submit/delete (via `event`) | `useList` — same page      |
+| `Model:filtersApplied` | `useFilters` on change/reset                 | `useList` — back to page 1 |
+| `GlobalModal:close`    | `useModal().close()`                         | `GlobalModal`              |
+
+## API calls — `$fetchApi`
+
+```ts
+const { $fetchApi } = useNuxtApp();
+
+const res = await $fetchApi.get<{ data: Stats }>("/students/stats");
+await $fetchApi.post(
+  "/students/index",
+  { filters: {} },
+  { params: { page: 1 } },
+);
+await $fetchApi.delete("/students/delete", { id: 3 });
+```
+
+- Paths start with `/`: they are appended to `runtimeConfig.public.apiBaseUrl`.
+- `options.params` becomes the query string.
+- Successful responses are wrapped: `{ data: … }`.
+- Errors reject with `{ error, status, ...body }`; for a 422 the body includes
+  Laravel's `errors: { field: [messages] }`. A 401 logs the user out.
+- A `warnings` array in a response is shown as warning toasts.
+
+## Dates
+
+Date-only values travel as local `"YYYY-MM-DD"` strings, both ways. Never put
+a `Date` in a payload: JSON serializes it in UTC and can shift the day.
+Convert at the widget with the helpers in [`utils/dates.ts`](app/utils/dates.ts)
+(auto-imported):
+
+- `parseIsoDate("2026-12-04")` → local-midnight `Date` (or `null`)
+- `toIsoDate(date)` → `"2026-12-04"` (or `null`)
+
+## Dialogs and toasts
+
+| Function                                                                        | Returns            | Use                                |
+| ------------------------------------------------------------------------------- | ------------------ | ---------------------------------- |
+| `useConfirm(text, options?)`                                                    | `Promise<boolean>` | Yes/no question                    |
+| `useDangerConfirm(text, options?)`                                              | `Promise<boolean>` | Same, red confirm button (deletes) |
+| `useAlert(text, options?)`                                                      | `Promise<void>`    | Notice with an "Ok" button         |
+| `toastSuccess` / `toastError` / `toastWarning` / `toastInfo` `(text, options?)` | —                  | Non-blocking notice                |
+
+The dialogs are SweetAlert2 (options are `SweetAlertOptions`; `\n` in the text
+becomes a line break). This `useConfirm` replaces PrimeVue's, which is
+excluded in `nuxt.config.ts`.
+
+## App shell and theming
+
+- `layouts/default.vue` holds `AppTopbar`, the overlay `Drawer` with
+  `AppSidebar`, the page `<slot />` and `<DynamicDialog />`. Keep
+  `<DynamicDialog />`: modal CRUD renders through it.
+- The sidebar's open state is `useUiStore().sidebarOpen` (not persisted).
+  A nav link closes it on click, which also covers clicking the current
+  page's link (no route change).
+  Its entries come from `app/config/navigation.ts` (`{ label, icon, to }`).
+- The theme is `app/theme/preset.ts`: Aura with two knobs, `PRIMARY` and
+  `NEUTRAL` (palette names such as `"teal"`, `"gray"`).
+- Style custom markup with PrimeVue tokens so it follows light and dark mode:
+  `bg-surface-0 dark:bg-surface-900`, `border-surface-200 dark:border-surface-700`,
+  `text-muted-color`, `bg-primary`. Not `bg-white` or `gray-*`. Pair `dark:`
+  with surface levels one step apart to keep the elevation hierarchy.
+- Dark mode is `useThemeStore()` (`isDark`, `toggle()`): it toggles the
+  `.dark-mode` class on `<html>`, remembers the choice and falls back to the
+  OS setting. Tailwind's `dark:` follows that class.
+
+## Declared but not wired yet
+
+Present in the types or stores, but nothing reads them yet. Don't rely on
+them until they are implemented, and move them out of this list when they are:
+
+- `FieldConfig.fields` (nested fields) and `FieldConfig.allowPrefill`
+  (prefill from query params);
+- `FilterConfig.lookup` and the LookupStore (`select` filters use static `options`);
+- quick filters, saved filter presets, row actions, multi-actions, export —
+  see the TODO in `serviceInterface.ts`;
+- `ModalStore.formOptions` and `ModalStore.extra`.
