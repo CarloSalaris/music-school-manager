@@ -98,7 +98,8 @@ export const useFiltersStore = defineStore("FiltersStore", {
     ): string[] {
       const matches = (this.configs[model] ?? []).filter((config) => {
         const raw = query[config.field];
-        if (typeof raw !== "string" || config.type === "dateRange") return false;
+        if (typeof raw !== "string" || config.type === "dateRange")
+          return false;
         return (
           config.type !== "select" ||
           !config.options ||

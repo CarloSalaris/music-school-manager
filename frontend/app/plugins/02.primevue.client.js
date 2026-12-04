@@ -3,10 +3,31 @@ import Tooltip from "primevue/tooltip";
 import { useDialog } from "primevue/usedialog";
 
 const italianLocale = {
-  dayNames: ["Domenica", "Lunedi", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato"],
+  dayNames: [
+    "Domenica",
+    "Lunedi",
+    "Martedì",
+    "Mercoledì",
+    "Giovedì",
+    "Venerdì",
+    "Sabato",
+  ],
   dayNamesMin: ["Do", "Lu", "Ma", "Me", "Gi", "Ve", "Sa"],
   dayNamesShort: ["Dom", "Lun", "Mar", "Mer", "Gio", "Ven", "Sab"],
-  monthNamesShort: ["Gen", "Feb", "Mar", "Apr", "Mag", "Giu", "Lug", "Ago", "Set", "Ott", "Nov", "Dic"],
+  monthNamesShort: [
+    "Gen",
+    "Feb",
+    "Mar",
+    "Apr",
+    "Mag",
+    "Giu",
+    "Lug",
+    "Ago",
+    "Set",
+    "Ott",
+    "Nov",
+    "Dic",
+  ],
   monthNames: [
     "Gennaio",
     "Febbraio",
