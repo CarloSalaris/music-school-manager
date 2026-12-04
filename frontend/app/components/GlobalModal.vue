@@ -64,37 +64,45 @@ type DialogRef = {
   };
 };
 
-const dialogRef = inject<DialogRef>("dialogRef");
+// Provided by PrimeVue's DynamicDialog. Without it this component can't work,
+// so fail loudly instead of breaking later on an undefined config
+const injectedDialogRef = inject<DialogRef>("dialogRef");
+if (!injectedDialogRef) {
+  throw new Error("GlobalModal must be opened through useModal()");
+}
+const dialogRef: DialogRef = injectedDialogRef;
 const modalStore = useModalStore();
 
-const modalConfig = computed(() => dialogRef?.value.data.modalConfig);
-const submitForm = dialogRef?.value.data.submitForm;
-const fetchDelete = dialogRef?.value.data.fetchDelete;
-const getSubmitError = dialogRef?.value.data.getSubmitError;
+// Set once by useModal when the dialog opens, never replaced afterwards
+const { modalConfig, submitForm, fetchDelete, getSubmitError } =
+  dialogRef.value.data;
 
 const loading = computed(() => modalStore.loading);
 const form = computed(() => modalStore.form ?? {});
 
 // Resolve the inner component by name (e.g. "StudentsForm")
 const resolvedComponent = computed(() => {
-  const c = modalConfig.value.component;
+  const c = modalConfig.component;
   return typeof c === "string" ? resolveComponent(c) : c;
 });
 
 // showDelete can be a boolean or a function of the form
 const showDelete = computed(() => {
-  const sd = modalConfig.value.showDelete;
+  const sd = modalConfig.showDelete;
   if (typeof sd === "function") return sd(form.value);
   return sd;
 });
 
-// Listen for programmatic close
+// Listen for programmatic close; stop with the same handler so other
+// listeners of the event are left alone
+const onCloseRequest = () => dialogRef.value.close();
+
 onMounted(() => {
-  useListen("GlobalModal:close", () => dialogRef?.value.close());
+  useListen("GlobalModal:close", onCloseRequest);
 });
 
 onBeforeUnmount(() => {
-  useStopListen("GlobalModal:close");
+  useStopListen("GlobalModal:close", onCloseRequest);
 });
 
 async function onConfirm() {
@@ -102,20 +110,21 @@ async function onConfirm() {
   const submitOptions = {
     filterFields: true,
     notifyError: false,
-    ...modalConfig.value.submitOptions,
+    ...modalConfig.submitOptions,
   };
 
   const result = await submitForm(submitOptions, form.value);
   if (result) {
-    modalStore.$patch({ form: toRaw(result) });
-    dialogRef?.value.close({ action: "submit" });
+    // Replace, not $patch: $patch would deep-merge into the old form
+    modalStore.form = toRaw(result);
+    dialogRef.value.close({ action: "submit" });
     return;
   }
 
   // No error means the submit was skipped (one already in flight).
   // Validation errors (422) go to the inner form, shown under each field;
   // anything else would be invisible there, so it gets a toast.
-  const error = getSubmitError?.() as {
+  const error = getSubmitError() as {
     errors?: unknown;
     error?: string;
   } | null;
@@ -127,7 +136,7 @@ async function onConfirm() {
 async function onDelete() {
   const result = await fetchDelete(form.value.id);
   if (result) {
-    dialogRef?.value.close({ action: "delete" });
+    dialogRef.value.close({ action: "delete" });
   }
 }
 </script>
