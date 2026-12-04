@@ -29,6 +29,7 @@
             type="submit"
             :label="modalConfig.confirmText"
             :loading="loading"
+            :disabled="!canSubmit"
           />
         </div>
       </div>
@@ -59,6 +60,8 @@ type DialogRef = {
       // A getter, not the ref: PrimeVue makes `data` reactive, which would
       // unwrap the ref into a snapshot taken when the dialog opens
       getSubmitError: () => unknown;
+      // Closes after asking, if the form has unsaved changes
+      requestClose: () => Promise<void>;
     };
     close: (result?: { action: string }) => void;
   };
@@ -74,7 +77,7 @@ const dialogRef: DialogRef = injectedDialogRef;
 const modalStore = useModalStore();
 
 // Set once by useModal when the dialog opens, never replaced afterwards
-const { modalConfig, submitForm, fetchDelete, getSubmitError } =
+const { modalConfig, submitForm, fetchDelete, getSubmitError, requestClose } =
   dialogRef.value.data;
 
 const loading = computed(() => modalStore.loading);
@@ -91,6 +94,34 @@ const showDelete = computed(() => {
   const sd = modalConfig.showDelete;
   if (typeof sd === "function") return sd(form.value);
   return sd;
+});
+
+// Editing with nothing changed: saving would only bump updated_at
+const canSubmit = computed(() => !form.value.id || modalStore.isDirty());
+
+// Editing a field after a failed submit drops its validation message
+watch(
+  () => ({ ...form.value }),
+  (now, before) => {
+    const error = modalStore.error as {
+      errors?: Record<string, unknown>;
+    } | null;
+    if (!error?.errors) return;
+    error.errors = Object.fromEntries(
+      Object.entries(error.errors).filter(
+        ([field]) => now[field] === before[field],
+      ),
+    );
+  },
+);
+
+// Escape closes like the header's X (the dialog's own handler is off).
+// Skip it when an inner widget already used it, e.g. to close a Select panel.
+useEventListener(document, "keydown", (event: KeyboardEvent) => {
+  if (event.key !== "Escape" || event.isComposing || event.defaultPrevented) {
+    return;
+  }
+  requestClose();
 });
 
 // Listen for programmatic close; stop with the same handler so other

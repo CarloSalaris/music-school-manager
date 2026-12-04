@@ -1,5 +1,8 @@
-import GlobalModal from "~/components/GlobalModal.vue";
+import { h, markRaw } from "vue";
 import type { Component } from "vue";
+import type { DialogProps } from "primevue/dialog";
+import GlobalModal from "~/components/GlobalModal.vue";
+import GlobalModalHeader from "~/components/GlobalModalHeader.vue";
 import type { ServiceInterface } from "~/types/serviceInterface";
 
 interface ModalConfig {
@@ -23,6 +26,9 @@ interface ModalCloseData {
   action: "submit" | "delete" | "";
   form: Record<string, unknown>;
 }
+
+// Unique per opened modal: the dialog's id, used for its aria-labelledby
+let modalSeq = 0;
 
 export const useModal = () => {
   const modalStore = useModalStore();
@@ -54,6 +60,8 @@ export const useModal = () => {
         ...modalConfig.fields,
         ...modalConfig.prefill,
       });
+      // Prefilled values are the starting point, not unsaved changes
+      formInstance.resetDirty();
     }
 
     // Push data into the store for GlobalModal and the inner form to read
@@ -61,19 +69,61 @@ export const useModal = () => {
     modalStore.form = toRaw(formInstance.form.value); // toRaw to avoid Vue reactivity
     modalStore.loading = formInstance.loading.value;
     modalStore.error = formInstance.error.value;
+    modalStore.isDirty = formInstance.isDirty;
+
+    // Every close started by the user (header X, Escape) goes through here,
+    // so unsaved changes are never dropped without asking
+    let confirming = false;
+    async function requestClose() {
+      if (confirming) return; // e.g. Escape pressed again on the confirm dialog
+      if (formInstance.isDirty()) {
+        confirming = true;
+        const discard = await useConfirm(
+          "Le modifiche non salvate andranno perse.",
+          {
+            title: "Chiudere senza salvare?",
+            confirmButtonText: "Chiudi senza salvare",
+            cancelButtonText: "Continua a modificare",
+          },
+        );
+        confirming = false;
+        if (!discard) return;
+      }
+      instance.close();
+    }
+
+    const dialogId = `global-modal-${++modalSeq}`;
+    // `id` isn't in DialogProps, but PrimeVue takes it from the attributes as
+    // the dialog's id, so aria-labelledby becomes `${id}_header`
+    const dialogProps: DialogProps & { id: string } = {
+      id: dialogId,
+      header: modalConfig.title,
+      modal: true,
+      // Replaced by GlobalModalHeader's X and GlobalModal's Escape handler,
+      // which both call requestClose
+      closable: false,
+      closeOnEscape: false,
+      style: { width: sizeToWidth(modalConfig.size) },
+    };
 
     // Open the dialog
-    dialog.open(GlobalModal, {
-      props: {
-        header: modalConfig.title,
-        modal: true,
-        style: { width: sizeToWidth(modalConfig.size) },
+    const instance = dialog.open(GlobalModal, {
+      props: dialogProps,
+      templates: {
+        header: markRaw(() =>
+          h(GlobalModalHeader, {
+            title: modalConfig.title,
+            titleId: `${dialogId}_header`,
+            onClose: requestClose,
+          }),
+        ),
       },
       data: {
         modalConfig,
         submitForm: formInstance.submitForm,
         fetchDelete: formInstance.fetchDelete,
         getSubmitError: () => formInstance.error.value,
+        requestClose,
       },
       onClose: (options) => {
         const closeData: ModalCloseData = {

@@ -25,7 +25,7 @@ Current (`v0.2.0`):
 - List filters (always visible + collapsible advanced panel: text, select, date range), declared per entity and whitelisted on the backend
 - Dashboard with live student stats; its counters deep-link to the pre-filtered list
 - Modal-driven forms with centralized submit/delete handling
-- Recursive dirty tracking (only declared fields, treats `null`/`""` as equal)
+- Dirty tracking: changed fields highlighted while editing, "Conferma" enabled only after a change, unsaved-changes warning on close
 - Service-driven architecture: each entity declares its config, composables consume it
 - Event-bus-based list refresh after mutations
 - Server-side validation via Laravel Form Requests, errors shown under each form field

@@ -428,9 +428,17 @@ const onEdit = (row) =>
 What the modal does for you:
 
 - submit sends only declared fields; on success it shows "Salvato" and closes;
-- a 422 puts Laravel's `errors` in `useModalStore().error`, shown under each field;
-  any other error becomes a toast;
-- delete asks for confirmation, then closes with `action: "delete"`.
+- a 422 puts Laravel's `errors` in `useModalStore().error`, shown under each field
+  until that field is edited; any other error becomes a toast;
+- delete asks for confirmation, then closes with `action: "delete"`;
+- the header's X and Escape ask "Chiudere senza salvare?" when the form has
+  unsaved changes (new or existing record); Escape already used by an inner
+  widget (e.g. closing a DatePicker panel) is left alone;
+- when editing, "Conferma" stays disabled until a field changes, and an amber
+  dot next to the title ("Campi modificati") shows that something changed.
+
+The dialog's own close button and Escape handling are turned off for this
+(`closable` / `closeOnEscape`); `GlobalModalHeader` renders the title and the X.
 
 ### The form component
 
@@ -442,6 +450,7 @@ What the modal does for you:
       input-id="teachers-nome"
       required
       :error="errors.nome?.[0]"
+      :dirty="isFieldDirty('nome')"
     >
       <InputText id="teachers-nome" v-model="form.nome" />
     </FormGroup>
@@ -450,6 +459,7 @@ What the modal does for you:
       label="Data di nascita"
       input-id="teachers-data-nascita"
       :error="errors.data_nascita?.[0]"
+      :dirty="isFieldDirty('data_nascita')"
     >
       <DatePicker
         v-model="dataNascita"
@@ -468,6 +478,8 @@ const modalStore = useModalStore();
 const form = computed(() => modalStore.form ?? {});
 // Laravel validation errors of the last submit: { field: [messages] }
 const errors = computed(() => modalStore.error?.errors ?? {});
+// Highlights fields changed from the loaded record (edit only)
+const isFieldDirty = (field) => modalStore.isFieldDirty(field);
 
 // The form keeps "YYYY-MM-DD"; DatePicker works with Date
 const dataNascita = computed({
@@ -484,7 +496,9 @@ Rules:
 - no `<form>` tag, no submit/delete buttons, no router navigation — the modal
   owns them (Enter in an input already submits);
 - bind inputs with `v-model="form.<field>"`; the field must be in `service.fields`;
-- input ids are `<entity>-<field>` so they stay unique on the page.
+- input ids are `<entity>-<field>` so they stay unique on the page;
+- every input sits in a `FormGroup` with `:dirty="isFieldDirty('<field>')"`,
+  checkboxes too (`inline`, as `StudentsForm` does for "Allievo attivo").
 
 `FormGroup` (`Form/FormGroup.vue`) is the label + input + error wrapper, used
 by forms and filters:
@@ -495,6 +509,8 @@ by forms and filters:
 | `inputId`  | The input's id; set the same value as `id` (or `input-id` on PrimeVue inputs that take it) on the input |
 | `required` | Appends ` *` to the label                                                                               |
 | `error`    | Message shown under the input                                                                           |
+| `dirty`    | Marks the field as changed: amber border, also while focused (via PrimeVue tokens, any input type)      |
+| `inline`   | Label after the input, on the same row: for checkboxes and switches                                     |
 
 ## `useForm`
 

@@ -7,6 +7,48 @@
    (set by ThemeStore), matching PrimeVue's darkModeSelector — not the OS. */
 @custom-variant dark (&:where(.dark-mode, .dark-mode *));
 
+/* Unsaved-changes color: changed fields (.field-dirty) and the modal header
+   dot (GlobalModalHeader). */
+:root {
+  --dirty-color: var(--p-amber-400);
+}
+.dark-mode {
+  --dirty-color: var(--p-amber-400);
+}
+
+/* A form field changed from its loaded value (FormGroup `dirty`). Overriding
+   PrimeVue's component tokens recolors every input inside, whatever its type.
+   Focus keeps the color and adds a 1px outline, so focus stays visible. */
+.field-dirty {
+  --p-inputtext-border-color: var(--dirty-color);
+  --p-inputtext-hover-border-color: var(--dirty-color);
+  --p-inputtext-focus-border-color: var(--dirty-color);
+  --p-inputtext-focus-ring-width: 1px;
+  --p-inputtext-focus-ring-style: solid;
+  --p-inputtext-focus-ring-color: var(--dirty-color);
+  --p-textarea-border-color: var(--dirty-color);
+  --p-textarea-hover-border-color: var(--dirty-color);
+  --p-textarea-focus-border-color: var(--dirty-color);
+  --p-textarea-focus-ring-width: 1px;
+  --p-textarea-focus-ring-style: solid;
+  --p-textarea-focus-ring-color: var(--dirty-color);
+  --p-select-border-color: var(--dirty-color);
+  --p-select-hover-border-color: var(--dirty-color);
+  --p-select-focus-border-color: var(--dirty-color);
+  --p-select-focus-ring-width: 1px;
+  --p-select-focus-ring-style: solid;
+  --p-select-focus-ring-color: var(--dirty-color);
+  --p-datepicker-dropdown-border-color: var(--dirty-color);
+  --p-datepicker-dropdown-hover-border-color: var(--dirty-color);
+  --p-datepicker-dropdown-active-border-color: var(--dirty-color);
+  --p-checkbox-border-color: var(--dirty-color);
+  --p-checkbox-hover-border-color: var(--dirty-color);
+  --p-checkbox-focus-border-color: var(--dirty-color);
+  --p-checkbox-checked-border-color: var(--dirty-color);
+  --p-checkbox-checked-hover-border-color: var(--dirty-color);
+  --p-checkbox-checked-focus-border-color: var(--dirty-color);
+}
+
 .swal2-container {
   z-index: 9999 !important;
 }

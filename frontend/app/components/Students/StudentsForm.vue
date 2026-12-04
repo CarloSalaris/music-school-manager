@@ -7,6 +7,7 @@
         input-id="students-nome"
         required
         :error="errors.nome?.[0]"
+        :dirty="isFieldDirty('nome')"
       >
         <InputText id="students-nome" v-model="form.nome" />
       </FormGroup>
@@ -15,6 +16,7 @@
         input-id="students-cognome"
         required
         :error="errors.cognome?.[0]"
+        :dirty="isFieldDirty('cognome')"
       >
         <InputText id="students-cognome" v-model="form.cognome" />
       </FormGroup>
@@ -25,6 +27,7 @@
         label="Email"
         input-id="students-email"
         :error="errors.email?.[0]"
+        :dirty="isFieldDirty('email')"
       >
         <InputText id="students-email" v-model="form.email" />
       </FormGroup>
@@ -32,6 +35,7 @@
         label="Telefono"
         input-id="students-telefono"
         :error="errors.telefono?.[0]"
+        :dirty="isFieldDirty('telefono')"
       >
         <InputText id="students-telefono" v-model="form.telefono" />
       </FormGroup>
@@ -42,6 +46,7 @@
         label="Data di nascita"
         input-id="students-data-nascita"
         :error="errors.data_nascita?.[0]"
+        :dirty="isFieldDirty('data_nascita')"
       >
         <DatePicker
           v-model="dataNascita"
@@ -54,21 +59,30 @@
         label="Codice fiscale"
         input-id="students-codice-fiscale"
         :error="errors.codice_fiscale?.[0]"
+        :dirty="isFieldDirty('codice_fiscale')"
       >
         <InputText id="students-codice-fiscale" v-model="form.codice_fiscale" />
       </FormGroup>
     </div>
 
     <!-- Stato attivo -->
-    <div class="flex items-center gap-2">
-      <Checkbox v-model="form.attivo" :binary="true" input-id="attivo" />
-      <label for="attivo" class="text-sm text-surface-700 dark:text-surface-200"
-        >Allievo attivo</label
-      >
-    </div>
+    <FormGroup
+      label="Allievo attivo"
+      input-id="students-attivo"
+      inline
+      :error="errors.attivo?.[0]"
+      :dirty="isFieldDirty('attivo')"
+    >
+      <Checkbox v-model="form.attivo" binary input-id="students-attivo" />
+    </FormGroup>
 
     <!-- Note -->
-    <FormGroup label="Note" input-id="students-note" :error="errors.note?.[0]">
+    <FormGroup
+      label="Note"
+      input-id="students-note"
+      :error="errors.note?.[0]"
+      :dirty="isFieldDirty('note')"
+    >
       <Textarea id="students-note" v-model="form.note" rows="3" />
     </FormGroup>
   </div>
@@ -83,6 +97,9 @@ const form = computed(() => modalStore.form ?? {});
 
 // Laravel validation errors from the last failed submit: { field: [messages] }
 const errors = computed(() => modalStore.error?.errors ?? {});
+
+// Highlights fields changed from the loaded record (edit only)
+const isFieldDirty = (field) => modalStore.isFieldDirty(field);
 
 // The form keeps the API's "YYYY-MM-DD" string; DatePicker works with Date
 const dataNascita = computed({
