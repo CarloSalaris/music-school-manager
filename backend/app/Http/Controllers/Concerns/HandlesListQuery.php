@@ -57,6 +57,7 @@ trait HandlesListQuery
 
             if (isset($definition['apply'])) {
                 $definition['apply']($query, $value);
+
                 continue;
             }
 

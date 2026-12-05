@@ -150,7 +150,7 @@ class StudentFactory extends Factory
             'telefono' => $hasOwnContact ? $this->mobile() : null,
             'data_nascita' => $dataNascita->format('Y-m-d'),
             'codice_fiscale' => strtoupper($this->faker->bothify('??????##?##?###?')),
-            'indirizzo' => $this->faker->randomElement(self::STREETS) . ' ' . $this->faker->numberBetween(1, 150),
+            'indirizzo' => $this->faker->randomElement(self::STREETS).' '.$this->faker->numberBetween(1, 150),
             'citta' => $citta,
             'cap' => $this->faker->randomElement(self::TOWNS[$citta]),
             'genitore_nome' => $isMinorenne ? $genitoreNome : null,
@@ -171,7 +171,7 @@ class StudentFactory extends Factory
     /** e.g. "347 123 4567" */
     private function mobile(): string
     {
-        return $this->faker->randomElement(self::MOBILE_PREFIXES) . ' ' . $this->faker->numerify('### ####');
+        return $this->faker->randomElement(self::MOBILE_PREFIXES).' '.$this->faker->numerify('### ####');
     }
 
     /** Built from the name, on the domains reserved for examples (RFC 2606) */

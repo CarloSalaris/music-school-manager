@@ -57,7 +57,7 @@ class StudentsController extends Controller
     public function view(Student $student)
     {
         return response()->json([
-            'data' => $student
+            'data' => $student,
         ]);
     }
 
