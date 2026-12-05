@@ -136,7 +136,15 @@ class ListQueryTest extends TestCase
 
     private function list(array|string $filters, array $query = []): TestResponse
     {
-        return $this->postJson('/api/students/index?'.http_build_query($query), ['filters' => $filters]);
+        // As the frontend sends it: a null (open end of a range) travels as ""
+        if (is_array($filters)) {
+            array_walk_recursive($filters, function (&$value) {
+                $value ??= '';
+            });
+        }
+        $query['filters'] = $filters;
+
+        return $this->getJson('/api/students?'.http_build_query($query));
     }
 
     /** @return list<int> */

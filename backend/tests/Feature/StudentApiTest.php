@@ -50,7 +50,8 @@ class StudentApiTest extends TestCase
             'cognome' => 'Verdi',
         ])
             ->assertCreated()
-            ->assertJsonPath('data.nome', 'Giulia');
+            ->assertJsonPath('data.nome', 'Giulia')
+            ->assertJsonPath('data.attivo', true); // DB default, not sent
 
         $this->assertDatabaseHas('students', ['cognome' => 'Verdi']);
     }
@@ -86,33 +87,43 @@ class StudentApiTest extends TestCase
     {
         $student = Student::factory()->create();
 
-        $this->destroy($student->id)->assertOk();
+        $this->destroy($student->id)->assertNoContent();
 
         $this->assertModelMissing($student);
     }
 
+    public function test_stats_counts_all_and_active_students(): void
+    {
+        Student::factory()->count(2)->create(['attivo' => true]);
+        Student::factory()->create(['attivo' => false]);
+
+        $this->getJson('/api/students/stats')
+            ->assertOk()
+            ->assertExactJson(['data' => ['total' => 3, 'active' => 2]]);
+    }
+
     private function list(array $query = []): TestResponse
     {
-        return $this->postJson('/api/students/index?'.http_build_query($query));
+        return $this->getJson('/api/students?'.http_build_query($query));
     }
 
     private function show(int $id): TestResponse
     {
-        return $this->getJson("/api/students/view/$id");
+        return $this->getJson("/api/students/$id");
     }
 
     private function store(array $data): TestResponse
     {
-        return $this->postJson('/api/students/add', $data);
+        return $this->postJson('/api/students', $data);
     }
 
     private function update(int $id, array $data): TestResponse
     {
-        return $this->postJson("/api/students/edit/$id", $data);
+        return $this->putJson("/api/students/$id", $data);
     }
 
     private function destroy(int $id): TestResponse
     {
-        return $this->deleteJson('/api/students/delete', ['id' => $id]);
+        return $this->deleteJson("/api/students/$id");
     }
 }

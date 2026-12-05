@@ -9,9 +9,10 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Server side of the frontend `useList` contract for `POST /{model}/index`:
- * - body:  { filters: { <field>: { value, relative } } }
- * - query: sort, direction, page, limit
+ * Server side of the frontend `useList` contract for `GET /{model}`, all in
+ * the query string:
+ * - filters[<field>][value], filters[<field>][relative]
+ * - sort, direction, page, limit
  *
  * Controllers whitelist what can be filtered and sorted. Unknown filters or
  * operators are rejected with a 422; an unknown sort falls back to the default.

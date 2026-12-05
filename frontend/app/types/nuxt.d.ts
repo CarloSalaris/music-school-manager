@@ -10,9 +10,13 @@ declare module "#app" {
         body?: unknown,
         options?: Record<string, unknown>,
       ) => Promise<T>;
-      delete: <T = unknown>(
+      put: <T = unknown>(
         url: string,
         body?: unknown,
+        options?: Record<string, unknown>,
+      ) => Promise<T>;
+      delete: <T = unknown>(
+        url: string,
         options?: Record<string, unknown>,
       ) => Promise<T>;
     };
