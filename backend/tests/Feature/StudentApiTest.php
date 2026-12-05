@@ -38,9 +38,15 @@ class StudentApiTest extends TestCase
             ->assertJsonPath('data.is_minorenne', true);
     }
 
-    public function test_show_of_a_missing_student_is_not_found(): void
+    public function test_a_missing_student_is_not_found_in_the_error_shape_the_frontend_reads(): void
     {
-        $this->show(999)->assertNotFound();
+        $error = ['error' => 'Elemento non trovato.'];
+
+        $this->show(999)->assertNotFound()->assertExactJson($error);
+        $this->update(999, ['nome' => 'Anna', 'cognome' => 'Verdi'])->assertNotFound()->assertExactJson($error);
+        $this->destroy(999)->assertNotFound()->assertExactJson($error);
+        // JSON even when the client doesn't ask for it
+        $this->get('/api/students/999')->assertNotFound()->assertExactJson($error);
     }
 
     public function test_store_creates_the_student(): void
