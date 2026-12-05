@@ -1,0 +1,147 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Student;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
+use Tests\TestCase;
+
+/** HandlesListQuery, exercised through the students list. */
+class ListQueryTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_contains_requires_every_word_to_match_a_column(): void
+    {
+        $mario = $this->student('Mario', 'Rossi');
+        $this->student('Maria', 'Rossini');
+        $this->student('Luca', 'Bianchi');
+
+        $response = $this->list(['search' => $this->filter('mario ross', 'contains')]);
+
+        $this->assertSame([$mario->id], $this->ids($response));
+    }
+
+    public function test_contains_matches_like_wildcards_literally(): void
+    {
+        $this->student('Mario', 'Rossi');
+
+        $response = $this->list(['search' => $this->filter('%', 'contains')]);
+
+        $this->assertSame([], $this->ids($response));
+    }
+
+    public function test_equals_filters_a_boolean_column(): void
+    {
+        $this->student('Mario', 'Rossi', ['attivo' => true]);
+        $inactive = $this->student('Luca', 'Bianchi', ['attivo' => false]);
+
+        $response = $this->list(['attivo' => $this->filter('0', 'equals')]);
+
+        $this->assertSame([$inactive->id], $this->ids($response));
+    }
+
+    public function test_between_accepts_an_open_ended_range(): void
+    {
+        $older = $this->student('Mario', 'Rossi', ['data_nascita' => '1990-05-01']);
+        $younger = $this->student('Luca', 'Bianchi', ['data_nascita' => '2010-05-01']);
+
+        $until = $this->list(['data_nascita' => $this->filter([null, '2000-12-31'], 'between')]);
+        $from = $this->list(['data_nascita' => $this->filter(['2001-01-01', null], 'between')]);
+
+        $this->assertSame([$older->id], $this->ids($until));
+        $this->assertSame([$younger->id], $this->ids($from));
+    }
+
+    public function test_derived_filter_uses_the_model_scope(): void
+    {
+        $this->travelTo('2026-06-01');
+        $minor = $this->student('Luca', 'Bianchi', ['data_nascita' => '2010-01-01']);
+        $adult = $this->student('Mario', 'Rossi', ['data_nascita' => '1990-01-01']);
+        $this->student('Anna', 'Verdi', ['data_nascita' => null]);
+
+        $minors = $this->list(['is_minorenne' => $this->filter('1', 'equals')]);
+        $adults = $this->list(['is_minorenne' => $this->filter('0', 'equals')]);
+
+        $this->assertSame([$minor->id], $this->ids($minors));
+        $this->assertSame([$adult->id], $this->ids($adults));
+    }
+
+    public function test_rejects_filters_it_does_not_support(): void
+    {
+        $this->list(['codice_fiscale' => $this->filter('X', 'equals')])
+            ->assertJsonValidationErrors(['filters.codice_fiscale' => 'Filtro non supportato.']);
+
+        $this->list(['attivo' => $this->filter('1', 'contains')])
+            ->assertJsonValidationErrors(['filters.attivo' => 'Filtro non supportato.']);
+    }
+
+    public function test_rejects_malformed_values(): void
+    {
+        $this->list(['data_nascita' => $this->filter(['2020-13-45', null], 'between')])
+            ->assertJsonValidationErrors(['filters.data_nascita' => 'Valore del filtro non valido.']);
+
+        $this->list(['data_nascita' => $this->filter('2020-01-01', 'between')])
+            ->assertJsonValidationErrors('filters.data_nascita');
+
+        $this->list(['is_minorenne' => $this->filter('forse', 'equals')])
+            ->assertJsonValidationErrors('filters.is_minorenne');
+
+        $this->list('tutti')->assertJsonValidationErrors('filters');
+    }
+
+    public function test_sorts_by_a_whitelisted_column(): void
+    {
+        $anna = $this->student('Anna', 'Verdi');
+        $zoe = $this->student('Zoe', 'Bianchi');
+
+        $response = $this->list([], ['sort' => 'nome', 'direction' => 'DESC']);
+
+        $this->assertSame([$zoe->id, $anna->id], $this->ids($response));
+    }
+
+    public function test_unknown_sort_falls_back_to_the_default(): void
+    {
+        $verdi = $this->student('Anna', 'Verdi', ['codice_fiscale' => 'AAA']);
+        $bianchi = $this->student('Zoe', 'Bianchi', ['codice_fiscale' => 'ZZZ']);
+
+        $response = $this->list([], ['sort' => 'codice_fiscale']);
+
+        $this->assertSame([$bianchi->id, $verdi->id], $this->ids($response));
+    }
+
+    public function test_page_size_is_capped(): void
+    {
+        $this->list([], ['limit' => 500])->assertJsonPath('pagination.per_page', 100);
+        $this->list([], ['limit' => 0])->assertJsonPath('pagination.per_page', 1);
+    }
+
+    private function student(string $nome, string $cognome, array $attributes = []): Student
+    {
+        return Student::factory()->create([
+            'nome' => $nome,
+            'cognome' => $cognome,
+            ...$attributes,
+        ]);
+    }
+
+    private function filter(mixed $value, string $relative): array
+    {
+        return [
+            'value' => $value,
+            'relative' => $relative,
+        ];
+    }
+
+    private function list(array|string $filters, array $query = []): TestResponse
+    {
+        return $this->postJson('/api/students/index?'.http_build_query($query), ['filters' => $filters]);
+    }
+
+    /** @return list<int> */
+    private function ids(TestResponse $response): array
+    {
+        return $response->assertOk()->json('data.*.id');
+    }
+}
