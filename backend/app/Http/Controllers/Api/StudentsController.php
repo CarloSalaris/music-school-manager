@@ -4,8 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Concerns\HandlesListQuery;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\StoreStudentRequest;
-use App\Http\Requests\UpdateStudentRequest;
+use App\Http\Requests\StudentRequest;
 use App\Models\Student;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -61,7 +60,7 @@ class StudentsController extends Controller
         ]);
     }
 
-    public function add(StoreStudentRequest $request)
+    public function add(StudentRequest $request)
     {
         $student = Student::create($request->validated());
 
@@ -70,7 +69,7 @@ class StudentsController extends Controller
         ], 201);
     }
 
-    public function edit(UpdateStudentRequest $request, Student $student)
+    public function edit(StudentRequest $request, Student $student)
     {
         $student->update($request->validated());
 
