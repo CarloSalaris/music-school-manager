@@ -434,6 +434,7 @@ const onEdit = (row) =>
 
 What the modal does for you:
 
+- the first field of the form gets the focus when the dialog opens;
 - submit sends only declared fields; on success it shows "Salvato" and closes;
 - a 422 puts Laravel's `errors` in `useModalStore().error`, shown under each field
   until that field is edited; any other error becomes a toast;

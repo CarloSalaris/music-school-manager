@@ -1,6 +1,6 @@
 <template>
   <div class="p-2">
-    <form @submit.prevent="onConfirm">
+    <form ref="formEl" @submit.prevent="onConfirm">
       <!-- Inner form component, loaded dynamically -->
       <component :is="resolvedComponent" />
 
@@ -128,8 +128,17 @@ useEventListener(document, "keydown", (event: KeyboardEvent) => {
 // listeners of the event are left alone
 const onCloseRequest = () => dialogRef.value.close();
 
+const formEl = ref<HTMLFormElement>();
+
 onMounted(() => {
   useListen("GlobalModal:close", onCloseRequest);
+  // PrimeVue's Dialog focuses the [autofocus] element once its open
+  // transition ends: mark the form's first field
+  formEl.value
+    ?.querySelector(
+      "input:not([type=hidden]):not(:disabled), textarea, select, [role=combobox]",
+    )
+    ?.setAttribute("autofocus", "");
 });
 
 onBeforeUnmount(() => {
