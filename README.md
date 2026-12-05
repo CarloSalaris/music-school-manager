@@ -33,8 +33,10 @@ Current (`v0.2.0`):
 - Modal-driven forms with centralized submit/delete handling
 - Dirty tracking: changed fields highlighted while editing, "Conferma" enabled only after a change, unsaved-changes warning on close
 - Service-driven architecture: each entity declares its config, composables consume it
+- Generic REST backend: entity controllers extend one CRUD base class and declare only their model, form request and list whitelists
 - Event-bus-based list refresh after mutations
 - Server-side validation via Laravel Form Requests, errors shown under each form field
+- Feature tests (PHPUnit) for the students API and the list filters
 - Custom PrimeVue theme with a persisted dark mode
 
 Roadmap:
@@ -42,7 +44,7 @@ Roadmap:
 - Authentication & role-based access
 - Instruments, Teachers, Lessons, Enrollments, Attendance, Recitals
 - Lookups, quick filters (button groups) and saved filter presets
-- Tests (Vitest for composables, Pest for API)
+- Frontend tests (Vitest for composables)
 
 ## Prerequisites
 
