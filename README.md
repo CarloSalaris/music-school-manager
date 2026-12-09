@@ -1,5 +1,7 @@
 # Music School Manager
 
+[![CI](https://github.com/CarloSalaris/music-school-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/CarloSalaris/music-school-manager/actions/workflows/ci.yml)
+
 Full-stack management system for a small/medium music school.
 Tracks students, teachers, courses, individual & group lessons, recitals.
 
