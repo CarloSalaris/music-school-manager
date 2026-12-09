@@ -65,8 +65,10 @@ How to use every frontend building block (service contract, `ListIndex`, `Filter
 Centralized Pinia store that caches dropdown/select options, populated from API responses (every list/form response can include a `lookups` object). Until it exists, `select` filters use static `options`.
 
 ### Authorization (two levels, backend)
-1. Route-level: which role can access which action (Policy on routes)
-2. Entity-level: scoped queries auto-applied by user role (Policy on entity)
+1. Action-level (done): each role's `<resource>.<action>` permissions live in `App\Enums\Role`; an entity policy extends `ResourcePolicy`, and `CrudController` authorizes every action before validating. The frontend gets the permissions from `/api/user` and only hides UI: never copy the role matrix into the frontend.
+2. Record-level (planned, with Teachers): scope `CrudController::query()` by role and override the policy ability that needs the record.
+
+Login is Sanctum's SPA mode (httpOnly session cookie + CSRF), not bearer tokens: never store a token in the frontend.
 
 ### Documentation
 - `frontend/README.md` — the *how*: usage of the building blocks. Update it in the same commit when a change alters a generic component's props/slots/events, a composable's API, the service contract or the list API contract; move items out of its "Declared but not wired yet" list when you implement them.

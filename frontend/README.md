@@ -21,6 +21,7 @@ wire it, and the rules that keep it working. For setup see the
 - [`useForm`](#useform)
 - [Event bus](#event-bus)
 - [API calls — `$fetchApi`](#api-calls--fetchapi)
+- [Login and permissions](#login-and-permissions)
 - [Dates](#dates)
 - [Dialogs and toasts](#dialogs-and-toasts)
 - [App shell and theming](#app-shell-and-theming)
@@ -39,7 +40,8 @@ npm run demo        # re-record the README GIF and screenshots (see below)
 `npm run demo` drives the running app with Playwright (`scripts/demo/record.mjs`)
 and writes `.github/assets/demo*.{gif,png}`. It needs freshly seeded data
 (`php artisan migrate:fresh --seed`: the seed is fixed, so every run shows the
-same students), the dev server on :3000 and `ffmpeg` on PATH. Nothing is saved.
+same students, and it creates the admin the script signs in with), the dev
+server on :3000 and `ffmpeg` on PATH. Nothing is saved.
 Playwright's browser is installed once with `npx playwright install chromium`.
 
 Start MySQL (Docker) and `php artisan serve` first. Changes to
@@ -60,6 +62,7 @@ Start MySQL (Docker) and `php artisan serve` first. Changes to
 | `app/components/GlobalModal.vue` | The modal that hosts every entity form                        |
 | `app/components/Xxx/`            | Entity components, e.g. `Students/StudentsForm.vue`           |
 | `app/config/navigation.ts`       | Sidebar entries                                               |
+| `app/middleware/auth.global.ts`  | Sends guests to `/login`, checks each page's `permission`     |
 | `app/utils/`                     | `$fetchApi`, date helpers                                     |
 
 A component's file name starts with its folder name (`Filters/FiltersStudents.vue`,
@@ -84,7 +87,13 @@ files, and see the section linked in each step for the details.
    actions. It declares only `model()`, `formRequest()`, `defaultSort()` and
    the `filterable()` / `sortable()` whitelists (see [Server side](#server-side)).
    Every action starts from `query()`: override it to eager load relations.
-4. Routes in `routes/api.php`: `Route::apiResource('teachers', TeacherController::class)`.
+4. Permissions (see [Login and permissions](#login-and-permissions)): give
+   the roles `teachers.view` / `.create` / `.update` / `.delete` in
+   `App\Enums\Role::permissions()`, and add a `TeacherPolicy extends ResourcePolicy`
+   whose `resource()` returns `'teachers'`. `CrudController` checks the policy
+   in every action; without one, every action is a 403.
+5. Routes in `routes/api.php`, inside the `auth:sanctum` group:
+   `Route::apiResource('teachers', TeacherController::class)`.
    Extra routes under the same prefix (like `students/stats`) go before it,
    or the resource takes their last segment for an id.
 
@@ -101,7 +110,8 @@ files, and see the section linked in each step for the details.
 1. `app/services/teachersService.ts` — [the service contract](#the-service-contract).
 2. `app/components/Filters/FiltersTeachers.vue` — [lays out the filters](#filters).
 3. `app/components/Teachers/TeachersForm.vue` — [the form fields](#the-form-component).
-4. `app/pages/teachers/index.vue` — [the page](#list-page--listindex).
+4. `app/pages/teachers/index.vue` — [the page](#list-page--listindex), with
+   `permission: "teachers.view"` in `definePageMeta`.
 5. An entry in `app/config/navigation.ts`.
 
 **Check before you commit** — the two sides must agree:
@@ -110,7 +120,9 @@ files, and see the section linked in each step for the details.
 - every filter in `filtersConfig` is in `filterable()` with the same operator
   (`relative`), or the list request fails with a 422;
 - `service.fields` matches the form request's rules (only declared fields
-  are sent by the modal).
+  are sent by the modal);
+- the permission names in the page (`permission`, `can(...)`) are the ones in
+  `Role::permissions()`.
 
 ## The service contract
 
@@ -597,8 +609,47 @@ await $fetchApi.delete("/students/3");
 - Successful responses are wrapped: `{ data: … }`. A 204 (delete) resolves
   to an empty string.
 - Errors reject with `{ error, status, ...body }`; for a 422 the body includes
-  Laravel's `errors: { field: [messages] }`. A 401 logs the user out.
+  Laravel's `errors: { field: [messages] }`. The API's own errors (401, 403,
+  404, 429) carry an Italian `error` message.
+- Every request sends the session cookie (`credentials: "include"`) and echoes
+  Laravel's `XSRF-TOKEN` cookie in the `X-XSRF-TOKEN` header (CSRF protection).
+- A 401, or a 419 (CSRF token of an expired session), means the session ended:
+  the user goes to `/login` with a "Sessione scaduta" warning.
 - A `warnings` array in a response is shown as warning toasts.
+
+## Login and permissions
+
+The API uses Sanctum's SPA mode: logging in sets an httpOnly session cookie,
+and the frontend never holds a token. `useAuthStore()` keeps only the user:
+
+| Member                       | Description                                                                         |
+| ---------------------------- | ----------------------------------------------------------------------------------- |
+| `user`                       | `{ id, name, email, role, permissions }`, `null` when signed out                    |
+| `can(permission)`            | Whether the role has it, e.g. `can("students.delete")`                              |
+| `login({ email, password })` | Gets the CSRF cookie, then signs in; rejects with the API error (`errors` on a 422) |
+| `logout()`                   | Ends the session and goes to `/login`                                               |
+
+Permissions are `<resource>.<action>` strings (`view`, `create`, `update`,
+`delete`). Each role's list lives in the backend's `App\Enums\Role` and comes
+with the user: the frontend keeps no list of its own. The API enforces them;
+the frontend only hides what the role can't use:
+
+- a page states what it needs in `definePageMeta`. `auth.global.ts` sends a
+  guest to `/login` (and back to the page afterwards, query included) and a
+  role without the permission to the dashboard; the sidebar hides links to
+  pages the role can't open:
+
+  ```ts
+  definePageMeta({ permission: "teachers.view" });
+  ```
+
+- `public: true` makes a page reachable when signed out (only `/login`);
+- inside a page, `can(...)` drives single controls:
+  `showDelete: authStore.can("teachers.delete")`.
+
+Development users, one per role, all with password `password`:
+`admin@scuola.test`, `segreteria@scuola.test`, `insegnante@scuola.test`
+(`php artisan db:seed --class=UserSeeder` adds them to an existing database).
 
 ## Dates
 
@@ -632,7 +683,9 @@ light and dark, through SweetAlert2's CSS variables in `main.css`.
 - The sidebar's open state is `useUiStore().sidebarOpen` (not persisted).
   A nav link closes it on click, which also covers clicking the current
   page's link (no route change).
-  Its entries come from `app/config/navigation.ts` (`{ label, icon, to }`).
+  Its entries come from `app/config/navigation.ts` (`{ label, icon, to }`),
+  each shown only if the role may open its page.
+- `AppTopbar` shows the signed-in user's name and the logout button.
 - The theme is `app/theme/preset.ts`: Aura with two knobs, `PRIMARY` and
   `NEUTRAL` (palette names such as `"teal"`, `"gray"`).
 - Style custom markup with PrimeVue tokens so it follows light and dark mode:

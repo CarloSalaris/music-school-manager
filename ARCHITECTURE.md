@@ -36,6 +36,36 @@ its form request, the default sort and the filter/sort whitelists.
   `$fillable`, a lazy-loaded relation or an unselected column throws during
   development instead of failing silently.
 
+## Login: session cookie, permissions from one enum
+
+- **Session cookie, not a bearer token.** Sanctum's SPA mode keeps the
+  session in an httpOnly cookie, which no script on the page can read. A
+  token kept by the frontend (localStorage) can be copied by any injected
+  script, such as a compromised dependency, and reused from anywhere until it
+  is revoked. The cookie also means less code where it matters: the frontend
+  stores no secret, logout really ends the session on the server, and expiry
+  is `SESSION_LIFETIME`. The cost is one-time configuration: CSRF (the
+  `XSRF-TOKEN` cookie echoed in a header), CORS with credentials, and the
+  SPA's origin in `SANCTUM_STATEFUL_DOMAINS`. It requires the SPA and the API
+  on the same site, which a deployment such as `app.` + `api.` of one domain
+  satisfies. Tokens stay available for a future mobile app, alongside.
+- **Permissions in the `Role` enum.** Each role maps to `<resource>.<action>`
+  strings in one `match`. Policies check them, and `/api/user` sends them to
+  the frontend, which only hides what the role can't use. One list, read by
+  both sides: a role matrix copied into the frontend would drift. Rejected for
+  now: a permissions table with an admin screen (spatie/laravel-permission),
+  until the school needs to change roles without a deploy.
+- **One base policy.** `ResourcePolicy` maps the five CRUD abilities to the
+  permissions of one resource; an entity policy names its resource and
+  overrides an ability only when a record needs its own check. Record-level
+  rules (a teacher sees only their students) go in the policy and in
+  `CrudController::query()`, so the list and the single record agree.
+- **Authorize before validating.** Every `CrudController` action checks the
+  policy first: a role without access gets a 403, never validation errors
+  that describe the form.
+- **`role` is not mass assignable.** Seeders and future user management set
+  it explicitly, so no request can grant itself a role.
+
 ## Planned sections
 
 - **Service-driven composables** — how `ServiceInterface` acts as a contract
