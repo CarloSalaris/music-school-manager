@@ -42,6 +42,19 @@ class AuthController extends Controller
         return response()->noContent();
     }
 
+    /** Every user changes their own password, e.g. the one an admin gave them */
+    public function updatePassword(Request $request): Response
+    {
+        $data = $request->validate([
+            'current_password' => ['required', 'current_password'],
+            'password' => ['required', 'string', 'min:8', 'confirmed', 'different:current_password'],
+        ]);
+
+        $request->user()->update(['password' => $data['password']]);
+
+        return response()->noContent();
+    }
+
     /** The signed-in user and their permissions, which the frontend uses to hide what the role can't use */
     public function user(Request $request): JsonResponse
     {

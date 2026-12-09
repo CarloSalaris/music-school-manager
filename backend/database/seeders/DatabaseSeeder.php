@@ -21,7 +21,12 @@ class DatabaseSeeder extends Seeder
 
         $this->call([
             StudentSeeder::class,
-            UserSeeder::class,
         ]);
+
+        // Demo accounts have a known password: never in production, where the
+        // first admin comes from `php artisan app:create-admin`
+        if (! app()->isProduction()) {
+            $this->call(UserSeeder::class);
+        }
     }
 }

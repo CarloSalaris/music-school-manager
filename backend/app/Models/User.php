@@ -11,8 +11,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-// `role` is deliberately not fillable: no request may grant itself a role
-#[Fillable(['name', 'email', 'password'])]
+// `role` is fillable because UserController writes it, behind `users.*`
+// (admins only): never mass-assign a User from any other request
+#[Fillable(['name', 'email', 'password', 'role'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {

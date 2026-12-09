@@ -10,4 +10,5 @@ export interface NavItem {
 export const navigation: NavItem[] = [
   { label: "Dashboard", icon: "pi pi-home", to: "/" },
   { label: "Allievi", icon: "pi pi-users", to: "/students" },
+  { label: "Utenti", icon: "pi pi-id-card", to: "/users" },
 ];

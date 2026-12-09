@@ -31,6 +31,14 @@
           {{ user.name }}
         </span>
         <Button
+          icon="pi pi-key"
+          text
+          rounded
+          aria-label="Cambia password"
+          title="Cambia password"
+          @click="passwordDialogOpen = true"
+        />
+        <Button
           icon="pi pi-sign-out"
           text
           rounded
@@ -38,6 +46,7 @@
           title="Esci"
           @click="authStore.logout()"
         />
+        <AccountPasswordDialog v-model:visible="passwordDialogOpen" />
       </template>
     </div>
   </header>
@@ -51,4 +60,5 @@ const themeStore = useThemeStore();
 const { isDark } = storeToRefs(themeStore);
 const authStore = useAuthStore();
 const { user } = storeToRefs(authStore);
+const passwordDialogOpen = ref(false);
 </script>
