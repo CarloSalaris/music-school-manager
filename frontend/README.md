@@ -622,13 +622,12 @@ await $fetchApi.delete("/students/3");
 The API uses Sanctum's SPA mode: logging in sets an httpOnly session cookie,
 and the frontend never holds a token. `useAuthStore()` keeps only the user:
 
-| Member                       | Description                                                                                 |
-| ---------------------------- | ------------------------------------------------------------------------------------------- |
-| `user`                       | `{ id, name, email, role, permissions }`, `null` when signed out                            |
-| `can(permission)`            | Whether the role has it, e.g. `can("students.delete")`                                      |
-| `login({ email, password })` | Gets the CSRF cookie, then signs in; rejects with the API error (`errors` on a 422)         |
-| `changePassword({ … })`      | Own password: `current_password`, `password`, `password_confirmation`; rejects like `login` |
-| `logout()`                   | Ends the session and goes to `/login`                                                       |
+| Member                       | Description                                                                         |
+| ---------------------------- | ----------------------------------------------------------------------------------- |
+| `user`                       | `{ id, name, email, role, permissions }`, `null` when signed out                    |
+| `can(permission)`            | Whether the role has it, e.g. `can("students.delete")`                              |
+| `login({ email, password })` | Gets the CSRF cookie, then signs in; rejects with the API error (`errors` on a 422) |
+| `logout()`                   | Ends the session and goes to `/login`                                               |
 
 Permissions are `<resource>.<action>` strings (`view`, `create`, `update`,
 `delete`). Each role's list lives in the backend's `App\Enums\Role` and comes
@@ -652,14 +651,23 @@ the frontend only hides what the role can't use:
 
 Accounts are created by an admin: there is no sign-up page. Admins manage
 them on **Utenti** (`/users`, the `users.*` permissions; an entity like any
-other, see the recipe): name, email, role and password. An empty password
-when editing keeps the current one, and nobody can delete their own account
-or change their own role (the form shows it, the API refuses it).
+other, see the recipe): name, email, role and password. Nobody can delete
+their own account or change their own role (the form shows it, the API
+refuses it).
 
-The topbar's key button opens `AccountPasswordDialog`: every user changes
-their own password there (current one required). It isn't an entity form (no
-record to load), so it calls `authStore.changePassword` directly instead of
-going through `useModal`.
+`UsersForm` hides the password of an existing user behind a "Cambia password"
+link: it opens the new password and its confirmation in the same form (closing
+it clears them), so an empty password keeps the current one. A new user has
+the two fields right away.
+
+**Your own account** is the same form: the user's name in the topbar
+(`AppTopbar`) opens `UsersForm` on your own record, in the same `useModal`
+as the list does. Everyone may view and edit their own record (and only
+that), so it works for every role. The form then also asks for **"Password
+attuale"** whenever the email or the password changes (`users-current-password`,
+shown only then); an admin editing someone else never sees it. After a save,
+`AppTopbar` reloads the user (`authStore.fetchUser()`) so the name shown
+follows.
 
 The role select reads `app/config/roles.ts`: names and labels only, kept in
 step with the backend's `Role` enum until the LookupStore replaces it.
@@ -705,7 +713,8 @@ light and dark, through SweetAlert2's CSS variables in `main.css`.
   page's link (no route change).
   Its entries come from `app/config/navigation.ts` (`{ label, icon, to }`),
   each shown only if the role may open its page.
-- `AppTopbar` shows the signed-in user's name and the logout button.
+- `AppTopbar` shows the signed-in user's name (it opens your own user form)
+  and the logout button, which asks for confirmation first.
 - The theme is `app/theme/preset.ts`: Aura with two knobs, `PRIMARY` and
   `NEUTRAL` (palette names such as `"teal"`, `"gray"`).
 - Style custom markup with PrimeVue tokens so it follows light and dark mode:

@@ -42,25 +42,77 @@
       </small>
     </FormGroup>
 
+    <!-- A new user gets a password right away; an existing one keeps theirs
+         unless asked -->
+    <Button
+      v-if="form.id"
+      type="button"
+      class="self-start"
+      icon="pi pi-key"
+      :label="changingPassword ? 'Non cambiare la password' : 'Cambia password'"
+      size="small"
+      text
+      :aria-expanded="changingPassword"
+      aria-controls="users-password-section"
+      @click="changingPassword = !changingPassword"
+    />
+
     <FormGroup
-      label="Password"
-      input-id="users-password"
-      :required="!form.id"
-      :error="errors.password?.[0]"
-      :dirty="isFieldDirty('password')"
+      v-if="needsCurrentPassword"
+      label="Password attuale"
+      input-id="users-current-password"
+      required
+      :error="errors.current_password?.[0]"
     >
       <Password
-        v-model="form.password"
-        input-id="users-password"
-        :input-props="{ autocomplete: 'new-password' }"
+        v-model="form.current_password"
+        input-id="users-current-password"
+        :input-props="{ autocomplete: 'current-password' }"
         :feedback="false"
         toggle-mask
         fluid
       />
-      <small v-if="form.id" class="text-muted-color">
-        Lascia vuoto per non modificarla.
+      <small class="text-muted-color">
+        Serve per cambiare email o password.
       </small>
     </FormGroup>
+
+    <div
+      v-if="!form.id || changingPassword"
+      id="users-password-section"
+      class="flex flex-col gap-4"
+    >
+      <FormGroup
+        :label="form.id ? 'Nuova password' : 'Password'"
+        input-id="users-password"
+        required
+        :error="errors.password?.[0]"
+      >
+        <Password
+          v-model="form.password"
+          input-id="users-password"
+          :input-props="{ autocomplete: 'new-password' }"
+          :feedback="false"
+          toggle-mask
+          fluid
+        />
+      </FormGroup>
+
+      <FormGroup
+        :label="form.id ? 'Ripeti la nuova password' : 'Ripeti la password'"
+        input-id="users-password-confirmation"
+        required
+      >
+        <Password
+          v-model="form.password_confirmation"
+          input-id="users-password-confirmation"
+          :input-props="{ autocomplete: 'new-password' }"
+          :feedback="false"
+          toggle-mask
+          fluid
+        />
+      </FormGroup>
+    </div>
   </div>
 </template>
 
@@ -83,4 +135,20 @@ const isFieldDirty = (field) => modalStore.isFieldDirty(field);
 const editsSelf = computed(
   () => !!form.value.id && form.value.id === authStore.user?.id,
 );
+
+// The password fields of an existing user stay hidden until asked for
+const changingPassword = ref(false);
+
+// Whoever edits their own account proves who they are to change the login
+const needsCurrentPassword = computed(
+  () => editsSelf.value && (changingPassword.value || isFieldDirty("email")),
+);
+
+// What was typed in a field that goes away must not be sent, nor count as a change
+watch(changingPassword, (changing) => {
+  if (!changing) form.value.password = form.value.password_confirmation = "";
+});
+watch(needsCurrentPassword, (needed) => {
+  if (!needed) form.value.current_password = "";
+});
 </script>

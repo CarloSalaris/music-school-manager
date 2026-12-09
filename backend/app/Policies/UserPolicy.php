@@ -12,6 +12,20 @@ class UserPolicy extends ResourcePolicy
         return 'users';
     }
 
+    /**
+     * Everyone sees and edits their own account (name, email, password). What
+     * they can't do to it, like changing their own role, UserRequest refuses.
+     */
+    public function view(User $user, Model $record): bool
+    {
+        return $user->is($record) || parent::view($user, $record);
+    }
+
+    public function update(User $user, Model $record): bool
+    {
+        return $user->is($record) || parent::update($user, $record);
+    }
+
     /** Nobody deletes their own account: it could leave the school without an admin */
     public function delete(User $user, Model $record): bool
     {

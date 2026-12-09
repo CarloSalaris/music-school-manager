@@ -39,7 +39,7 @@ Current (`v0.3.0`):
 - Event-bus-based list refresh after mutations
 - Server-side validation via Laravel Form Requests, errors shown under each form field
 - Login with roles (admin, segreteria, insegnante): Sanctum session cookie, permissions enforced by policies, the UI hides what a role can't use
-- User management for admins (accounts, roles, own-password change), and a command to create the first admin
+- User management for admins (accounts, roles), everyone editing their own account (name, email, password), and a command to create the first admin
 - Feature tests (PHPUnit) for the students API, the list filters, login and permissions
 - CI on GitHub Actions: backend tests and Pint, frontend typecheck and ESLint on every push
 - Custom PrimeVue theme with a persisted dark mode

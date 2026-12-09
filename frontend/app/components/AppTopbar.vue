@@ -27,38 +27,64 @@
       />
 
       <template v-if="user">
-        <span class="hidden sm:inline text-sm text-muted-color">
-          {{ user.name }}
-        </span>
+        <!-- The name opens the account dialog; on small screens only the icon fits -->
         <Button
-          icon="pi pi-key"
           text
           rounded
-          aria-label="Cambia password"
-          title="Cambia password"
-          @click="passwordDialogOpen = true"
-        />
+          severity="secondary"
+          :aria-label="`Il mio account: ${user.name}`"
+          title="Il mio account"
+          @click="openAccount"
+        >
+          <i class="pi pi-user" />
+          <span class="hidden sm:inline">{{ user.name }}</span>
+        </Button>
         <Button
           icon="pi pi-sign-out"
           text
           rounded
           aria-label="Esci"
           title="Esci"
-          @click="authStore.logout()"
+          @click="onLogout"
         />
-        <AccountPasswordDialog v-model:visible="passwordDialogOpen" />
       </template>
     </div>
   </header>
 </template>
 
 <script setup lang="ts">
+import { markRaw } from "vue";
 import { storeToRefs } from "pinia";
+import usersService from "~/services/usersService";
+import UsersForm from "~/components/Users/UsersForm.vue";
 
 const uiStore = useUiStore();
 const themeStore = useThemeStore();
 const { isDark } = storeToRefs(themeStore);
 const authStore = useAuthStore();
 const { user } = storeToRefs(authStore);
-const passwordDialogOpen = ref(false);
+const modal = useModal();
+
+// Your own account is the Users form, opened on your own record
+function openAccount() {
+  modal.open({
+    id: authStore.user?.id,
+    title: "Il mio account",
+    service: usersService,
+    component: markRaw(UsersForm),
+    event: "Users:refreshList",
+    // The name shown here comes from the store: reload it after a save
+    onClose: ({ action }) => {
+      if (action === "submit") authStore.fetchUser();
+    },
+  });
+}
+
+async function onLogout() {
+  const confirmed = await useConfirm("Vuoi uscire dall'account?", {
+    title: "Esci",
+    confirmButtonText: "Esci",
+  });
+  if (confirmed) await authStore.logout();
+}
 </script>

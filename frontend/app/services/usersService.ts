@@ -66,6 +66,9 @@ const usersService: ServiceInterface = {
     },
     // Never loaded: empty when editing means "keep the current one"
     { name: "password" },
+    { name: "password_confirmation" },
+    // Only asked of whoever edits their own email or password (the proof)
+    { name: "current_password" },
   ],
 };
 

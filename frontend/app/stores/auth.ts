@@ -21,12 +21,6 @@ interface Credentials {
   password: string;
 }
 
-interface PasswordChange {
-  current_password: string;
-  password: string;
-  password_confirmation: string;
-}
-
 export const useAuthStore = defineStore("AuthStore", {
   state: () => ({
     user: null as AuthUser | null,
@@ -66,11 +60,6 @@ export const useAuthStore = defineStore("AuthStore", {
         credentials,
       );
       this.user = res.data;
-    },
-
-    // Rejects with the API error (`errors` on a 422, e.g. a wrong current password)
-    async changePassword(passwords: PasswordChange) {
-      await useNuxtApp().$fetchApi.put("/user/password", passwords);
     },
 
     async logout() {

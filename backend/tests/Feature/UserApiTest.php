@@ -98,10 +98,23 @@ class UserApiTest extends TestCase
     {
         $user = User::factory()->create(['password' => 'vecchiapassword']);
 
-        $this->putJson("/api/users/{$user->id}", [...$this->payload(), 'email' => $user->email, 'password' => 'nuovapassword'])
+        // An admin sets someone else's password without knowing the old one
+        $this->putJson("/api/users/{$user->id}", [
+            ...$this->payload(),
+            'email' => $user->email,
+            'password' => 'nuovapassword',
+            'password_confirmation' => 'nuovapassword',
+        ])
             ->assertOk();
 
         $this->assertTrue(Hash::check('nuovapassword', $user->fresh()->password));
+    }
+
+    public function test_the_password_must_be_typed_twice(): void
+    {
+        $this->postJson('/api/users', [...$this->payload(), 'password_confirmation' => 'altra'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['password' => 'La conferma del campo password non corrisponde.']);
     }
 
     public function test_an_admin_cannot_change_their_own_role(): void
@@ -164,6 +177,7 @@ class UserApiTest extends TestCase
             'email' => 'anna@scuola.test',
             'role' => 'segreteria',
             'password' => 'password123',
+            'password_confirmation' => 'password123',
         ];
     }
 }

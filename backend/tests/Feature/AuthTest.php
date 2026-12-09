@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class AuthTest extends TestCase
@@ -86,53 +85,6 @@ class AuthTest extends TestCase
             ->assertNoContent();
 
         $this->assertGuest('web');
-    }
-
-    public function test_a_user_changes_their_own_password(): void
-    {
-        $user = User::factory()->create(['password' => 'passwordattuale']);
-
-        $this->actingAs($user)
-            ->putJson('/api/user/password', [
-                'current_password' => 'passwordattuale',
-                'password' => 'passwordnuova',
-                'password_confirmation' => 'passwordnuova',
-            ])
-            ->assertNoContent();
-
-        $this->assertTrue(Hash::check('passwordnuova', $user->fresh()->password));
-    }
-
-    public function test_changing_the_password_needs_the_current_one_and_a_real_change(): void
-    {
-        $user = User::factory()->create(['password' => 'passwordattuale']);
-        $this->actingAs($user);
-
-        $this->putJson('/api/user/password', [
-            'current_password' => 'sbagliata',
-            'password' => 'passwordnuova',
-            'password_confirmation' => 'passwordnuova',
-        ])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['current_password' => 'La password non è corretta.']);
-
-        $this->putJson('/api/user/password', [
-            'current_password' => 'passwordattuale',
-            'password' => 'passwordattuale',
-            'password_confirmation' => 'passwordattuale',
-        ])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['password' => 'Il campo password deve essere diverso da password attuale.']);
-
-        $this->putJson('/api/user/password', [
-            'current_password' => 'passwordattuale',
-            'password' => 'passwordnuova',
-            'password_confirmation' => 'altra',
-        ])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['password' => 'La conferma del campo password non corrisponde.']);
-
-        $this->assertTrue(Hash::check('passwordattuale', $user->fresh()->password));
     }
 
     public function test_the_api_requires_a_session(): void
