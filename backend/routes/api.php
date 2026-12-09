@@ -1,8 +1,17 @@
 <?php
 
+use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\StudentController;
 use Illuminate\Support\Facades\Route;
 
-// Before the resource, or "stats" would be taken for a student id
-Route::get('/students/stats', [StudentController::class, 'stats']);
-Route::apiResource('students', StudentController::class);
+// 5 attempts a minute per IP: slows down password guessing
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/user', [AuthController::class, 'user']);
+
+    // Before the resource, or "stats" would be taken for a student id
+    Route::get('/students/stats', [StudentController::class, 'stats']);
+    Route::apiResource('students', StudentController::class);
+});

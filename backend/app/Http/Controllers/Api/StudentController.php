@@ -7,6 +7,7 @@ use App\Http\Requests\StudentRequest;
 use App\Models\Student;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Gate;
 
 class StudentController extends CrudController
 {
@@ -47,6 +48,8 @@ class StudentController extends CrudController
 
     public function stats(): JsonResponse
     {
+        Gate::authorize('viewAny', Student::class);
+
         return response()->json([
             'data' => [
                 'total' => $this->query()->count(),

@@ -38,13 +38,14 @@ Current (`v0.3.0`):
 - Generic REST backend: entity controllers extend one CRUD base class and declare only their model, form request and list whitelists
 - Event-bus-based list refresh after mutations
 - Server-side validation via Laravel Form Requests, errors shown under each form field
-- Feature tests (PHPUnit) for the students API and the list filters
+- Login with roles (admin, segreteria, insegnante): Sanctum session cookie, permissions enforced by policies, the UI hides what a role can't use
+- Feature tests (PHPUnit) for the students API, the list filters, login and permissions
 - CI on GitHub Actions: backend tests and Pint, frontend typecheck and ESLint on every push
 - Custom PrimeVue theme with a persisted dark mode
 
 Roadmap:
 
-- Authentication & role-based access
+- Record-level access (a teacher sees only their own students) and user management
 - Instruments, Teachers, Lessons, Enrollments, Attendance, Recitals
 - Lookups, quick filters (button groups) and saved filter presets
 - Frontend tests (Vitest for composables)
@@ -91,6 +92,16 @@ cd frontend && npm run dev
 ### With VSCode
 
 Open the project folder — Docker, backend, and frontend start automatically via `.vscode/tasks.json`.
+
+### Sign in
+
+The seed creates one development user per role, all with password `password`:
+
+| Email                    | Role       | Can                                            |
+| ------------------------ | ---------- | ---------------------------------------------- |
+| `admin@scuola.test`      | admin      | everything                                     |
+| `segreteria@scuola.test` | segreteria | view, add and edit students (no delete)        |
+| `insegnante@scuola.test` | insegnante | dashboard only, until teachers are implemented |
 
 ## Available Commands
 

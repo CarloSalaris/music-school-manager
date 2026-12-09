@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Role;
 use App\Models\Student;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -11,6 +12,12 @@ use Tests\TestCase;
 class ListQueryTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAsRole(Role::Admin);
+    }
 
     public function test_contains_requires_every_word_to_match_a_column(): void
     {

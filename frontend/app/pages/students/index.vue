@@ -13,8 +13,10 @@ import StudentsForm from "~/components/Students/StudentsForm.vue";
 
 definePageMeta({
   layout: "default",
+  permission: "students.view",
 });
 
+const authStore = useAuthStore();
 const modal = useModal();
 const modalConfig = {
   title: "$$ allievo",
@@ -29,6 +31,10 @@ function onAdd() {
 }
 
 function onEdit(row) {
-  modal.open({ ...modalConfig, id: row.id, showDelete: true });
+  modal.open({
+    ...modalConfig,
+    id: row.id,
+    showDelete: authStore.can("students.delete"),
+  });
 }
 </script>

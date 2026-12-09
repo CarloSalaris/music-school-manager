@@ -5,18 +5,20 @@ export const fetchApi = {
   post: request("POST"),
   put: request("PUT"),
   delete: (url, options) => request("DELETE")(url, undefined, options),
-  getAuthHeader: authHeader,
 };
 function request(method) {
   return (url, body, options) => {
     const runtimeConfig = useRuntimeConfig();
     const requestOptions = {
       method,
+      // The session is an httpOnly cookie (Sanctum SPA mode): the browser
+      // sends it, no token in the code
+      credentials: "include",
       ...options,
       headers: {
         Accept: "application/json",
         "X-Api-Version": 2,
-        ...authHeader(url),
+        ...csrfHeader(),
         ...options?.headers,
       },
     };
@@ -60,9 +62,12 @@ function toQueryString(params, prefix = "") {
     .join("&");
 }
 
-function authHeader() {
-  const { token } = useAuthStore();
-  return { Authorization: `Bearer ${token}` };
+// Laravel's XSRF-TOKEN cookie is readable on purpose: echoing it in a header
+// proves the request comes from our page (CSRF protection for the session).
+// Native fetch doesn't do it by itself, unlike axios.
+function csrfHeader() {
+  const token = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1];
+  return token ? { "X-XSRF-TOKEN": decodeURIComponent(token) } : {};
 }
 
 function handleResponse(response) {
@@ -100,15 +105,15 @@ function handleResponse(response) {
   return response.text().then((text) => {
     const parsed = text && JSON.parse(text);
     if (!response.ok) {
-      const { logout } = useAuthStore();
       // console.log(parsed, response);
       const error = {
         error: parsed.data ? parsed.data.error : parsed.error,
         status: response.statusText,
         ...(parsed || {}),
       };
-      if ([401].includes(response.status)) {
-        logout({ message: error.error });
+      // 401: no session; 419: CSRF token mismatch, i.e. the session expired
+      if ([401, 419].includes(response.status)) {
+        useAuthStore().sessionExpired(error.error);
       }
 
       // console.log(error);

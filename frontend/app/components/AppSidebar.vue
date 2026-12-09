@@ -28,13 +28,23 @@
 import { navigation } from "~/config/navigation";
 
 const uiStore = useUiStore();
+const authStore = useAuthStore();
+const router = useRouter();
 
-// Map nav config to PrimeVue MenuItem shape (keeps `to` for NuxtLink).
-const items = navigation.map((n) => ({
-  label: n.label,
-  icon: n.icon,
-  to: n.to,
-}));
+// Only the links whose page the role may open (its `permission` page meta),
+// mapped to PrimeVue MenuItem shape (keeps `to` for NuxtLink).
+const items = computed(() =>
+  navigation
+    .filter((n) => {
+      const permission = router.resolve(n.to).meta.permission;
+      return !permission || authStore.can(permission);
+    })
+    .map((n) => ({
+      label: n.label,
+      icon: n.icon,
+      to: n.to,
+    })),
+);
 
 // Close the overlay sidebar after navigating.
 function onNavigate() {
