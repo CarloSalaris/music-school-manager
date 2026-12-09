@@ -63,8 +63,24 @@ its form request, the default sort and the filter/sort whitelists.
 - **Authorize before validating.** Every `CrudController` action checks the
   policy first: a role without access gets a 403, never validation errors
   that describe the form.
-- **`role` is not mass assignable.** Seeders and future user management set
-  it explicitly, so no request can grant itself a role.
+- **Admins create the accounts.** No sign-up page: a school's accounts are
+  its staff, created by an admin on the Utenti screen. `users.*` is an admin
+  permission only, because whoever can create users can grant any role. An
+  admin can't delete their own account or change their own role, so the
+  school never loses its last admin by accident.
+- **`role` is mass assignable, with one writer.** `UserController` is the
+  only code that fills a `User` from a request, behind `users.*`. Keeping
+  `role` out of `$fillable` would have meant a second code path in the generic
+  controller for one entity. The rule instead: never mass-assign a `User`
+  from any other request (login and password change don't).
+- **Demo users never reach production.** They have a known password, so the
+  seeder skips them when `APP_ENV=production`; the first admin comes from
+  `php artisan app:create-admin`, which asks for the password instead of
+  taking it as an argument (it would stay in the shell history).
+- **Changing your own password asks for the current one,** and the endpoint
+  is rate limited: a stolen session can't lock the owner out or guess the
+  password. Rejected for now: password reset by email (needs mail
+  configuration); an admin sets a new password on the Utenti screen.
 
 ## Planned sections
 

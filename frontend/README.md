@@ -622,12 +622,13 @@ await $fetchApi.delete("/students/3");
 The API uses Sanctum's SPA mode: logging in sets an httpOnly session cookie,
 and the frontend never holds a token. `useAuthStore()` keeps only the user:
 
-| Member                       | Description                                                                         |
-| ---------------------------- | ----------------------------------------------------------------------------------- |
-| `user`                       | `{ id, name, email, role, permissions }`, `null` when signed out                    |
-| `can(permission)`            | Whether the role has it, e.g. `can("students.delete")`                              |
-| `login({ email, password })` | Gets the CSRF cookie, then signs in; rejects with the API error (`errors` on a 422) |
-| `logout()`                   | Ends the session and goes to `/login`                                               |
+| Member                       | Description                                                                                 |
+| ---------------------------- | ------------------------------------------------------------------------------------------- |
+| `user`                       | `{ id, name, email, role, permissions }`, `null` when signed out                            |
+| `can(permission)`            | Whether the role has it, e.g. `can("students.delete")`                                      |
+| `login({ email, password })` | Gets the CSRF cookie, then signs in; rejects with the API error (`errors` on a 422)         |
+| `changePassword({ … })`      | Own password: `current_password`, `password`, `password_confirmation`; rejects like `login` |
+| `logout()`                   | Ends the session and goes to `/login`                                                       |
 
 Permissions are `<resource>.<action>` strings (`view`, `create`, `update`,
 `delete`). Each role's list lives in the backend's `App\Enums\Role` and comes
@@ -647,9 +648,28 @@ the frontend only hides what the role can't use:
 - inside a page, `can(...)` drives single controls:
   `showDelete: authStore.can("teachers.delete")`.
 
-Development users, one per role, all with password `password`:
+### Accounts
+
+Accounts are created by an admin: there is no sign-up page. Admins manage
+them on **Utenti** (`/users`, the `users.*` permissions; an entity like any
+other, see the recipe): name, email, role and password. An empty password
+when editing keeps the current one, and nobody can delete their own account
+or change their own role (the form shows it, the API refuses it).
+
+The topbar's key button opens `AccountPasswordDialog`: every user changes
+their own password there (current one required). It isn't an entity form (no
+record to load), so it calls `authStore.changePassword` directly instead of
+going through `useModal`.
+
+The role select reads `app/config/roles.ts`: names and labels only, kept in
+step with the backend's `Role` enum until the LookupStore replaces it.
+
+**Development users**, one per role, all with password `password`:
 `admin@scuola.test`, `segreteria@scuola.test`, `insegnante@scuola.test`
 (`php artisan db:seed --class=UserSeeder` adds them to an existing database).
+They are **never seeded in production**: the first admin of a real
+installation is created with `php artisan app:create-admin`, which asks for
+name, email and password.
 
 ## Dates
 

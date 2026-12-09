@@ -39,6 +39,7 @@ Current (`v0.3.0`):
 - Event-bus-based list refresh after mutations
 - Server-side validation via Laravel Form Requests, errors shown under each form field
 - Login with roles (admin, segreteria, insegnante): Sanctum session cookie, permissions enforced by policies, the UI hides what a role can't use
+- User management for admins (accounts, roles, own-password change), and a command to create the first admin
 - Feature tests (PHPUnit) for the students API, the list filters, login and permissions
 - CI on GitHub Actions: backend tests and Pint, frontend typecheck and ESLint on every push
 - Custom PrimeVue theme with a persisted dark mode
@@ -102,6 +103,10 @@ The seed creates one development user per role, all with password `password`:
 | `admin@scuola.test`      | admin      | everything                                     |
 | `segreteria@scuola.test` | segreteria | view, add and edit students (no delete)        |
 | `insegnante@scuola.test` | insegnante | dashboard only, until teachers are implemented |
+
+Accounts are created by an admin on the **Utenti** page. These demo users are
+never seeded in production: create the first admin of a real installation
+with `php artisan app:create-admin`.
 
 ## Available Commands
 
