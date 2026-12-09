@@ -1,0 +1,39 @@
+name: CI
+
+# Every branch: a pull request shows the checks of its branch's last push
+on: push
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+      # Tests use SQLite in memory (phpunit.xml): the .env only provides APP_KEY
+      - run: cp .env.example .env && php artisan key:generate
+      - run: php artisan test
+      - run: composer lint
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # postinstall runs `nuxt prepare`, which generates the ESLint and TS configs
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx eslint .
