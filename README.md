@@ -26,7 +26,7 @@ The GIF and screenshots are recorded by a script (`npm run demo` in `frontend/`,
 
 ## Features
 
-Current (`v0.2.0`):
+Current (`v0.3.0`):
 
 - Full CRUD for Students (list, create, edit, delete)
 - Paginated, sortable data table
@@ -39,6 +39,7 @@ Current (`v0.2.0`):
 - Event-bus-based list refresh after mutations
 - Server-side validation via Laravel Form Requests, errors shown under each form field
 - Feature tests (PHPUnit) for the students API and the list filters
+- CI on GitHub Actions: backend tests and Pint, frontend typecheck and ESLint on every push
 - Custom PrimeVue theme with a persisted dark mode
 
 Roadmap:
