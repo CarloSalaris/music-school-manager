@@ -50,7 +50,7 @@ export const useForm = (service: ServiceInterface) => {
 
     try {
       const response = await $fetchApi.get<{ data: Record<string, unknown> }>(
-        `${service.endpointApi}/view/${id}`,
+        `${service.endpointApi}/${id}`,
       );
 
       form.value = { ...form.value, ...response.data }; // spread so if API returns partial data, default values are kept
@@ -77,7 +77,6 @@ export const useForm = (service: ServiceInterface) => {
 
     const opts = {
       filterFields: false,
-      action: subForm.id ? "edit" : "add",
       notifySuccess: true,
       notifyError: true,
       successMessage: "Salvato",
@@ -104,13 +103,16 @@ export const useForm = (service: ServiceInterface) => {
         payload = subForm;
       }
 
-      const idSuffix = subForm.id ? `/${subForm.id}` : "";
-      const url = `${service.endpointApi}/${opts.action}${idSuffix}`;
-
-      const response = await $fetchApi.post<{ data: Record<string, unknown> }>(
-        url,
-        payload,
-      );
+      // An id means the record exists: update it, otherwise create it
+      const response = subForm.id
+        ? await $fetchApi.put<{ data: Record<string, unknown> }>(
+            `${service.endpointApi}/${subForm.id}`,
+            payload,
+          )
+        : await $fetchApi.post<{ data: Record<string, unknown> }>(
+            service.endpointApi,
+            payload,
+          );
 
       if (opts.notifySuccess) {
         toastSuccess(opts.successMessage as string);
@@ -153,7 +155,7 @@ export const useForm = (service: ServiceInterface) => {
     error.value = null;
 
     try {
-      await $fetchApi.delete(`${service.endpointApi}/delete`, { id });
+      await $fetchApi.delete(`${service.endpointApi}/${id}`);
       toastSuccess("Elemento eliminato");
       return true;
     } catch (err: unknown) {

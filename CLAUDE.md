@@ -77,7 +77,7 @@ Centralized Pinia store that caches dropdown/select options, populated from API 
 ### TypeScript usage
 - **Strict TS** for: `app/types/`, `app/services/`, `app/composables/`, `app/stores/`
 - **Pragmatic JS** for: plugins (`app/plugins/*.client.js`), simple utilities where typing adds friction without value
-- `app/utils/fetchApi.js` stays pragmatic JS; callers get typed signatures from `app/types/nuxt.d.ts` (`$fetchApi.get/post/delete`)
+- `app/utils/fetchApi.js` stays pragmatic JS; callers get typed signatures from `app/types/nuxt.d.ts` (`$fetchApi.get/post/put/delete`)
 - Avoid `any` in TS files — prefer `unknown`, proper unions, or specific types
 
 ### Styling

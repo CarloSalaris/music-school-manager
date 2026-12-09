@@ -70,15 +70,15 @@ export const useList = (service: ServiceInterface) => {
     error.value = null;
 
     try {
-      const response = await $fetchApi.post<ListApiResponse>(
-        `${service.endpointApi}/index`,
-        { filters: filtersStore.getAppliedFilters(service.modelName) },
+      const response = await $fetchApi.get<ListApiResponse>(
+        service.endpointApi,
         {
           params: {
             page: currentPage.value,
             sort: currentSort.value,
             direction: currentDirection.value,
             limit: limit.value,
+            filters: filtersStore.getAppliedFilters(service.modelName),
           },
         },
       );

@@ -72,24 +72,29 @@ silently.
 Example: `Teachers`. Students is the reference implementation: start from its
 files, and see the section linked in each step for the details.
 
-**Backend** (Laravel, mirrors `StudentsController`)
+**Backend** (Laravel, mirrors `StudentController`)
 
 1. Migration + model. Date-only columns cast to `date:Y-m-d`; derived values
    (age, flags) are appended accessors + query scopes, not columns.
-2. Form requests (`StoreTeacherRequest`, `UpdateTeacherRequest`); dates
-   validate `date_format:Y-m-d`.
-3. Controller with `use HandlesListQuery`: `index`, `view`, `add`, `edit`,
-   `delete`, plus the `filterable()` and `sortable()` whitelists (see
-   [Server side](#server-side)).
-4. Routes in `routes/api.php`, same shape as the `students` group:
+2. One form request, `TeacherRequest`, for both create and update (the form
+   always sends the whole record); dates validate `date_format:Y-m-d`. A
+   `unique` rule skips the record being edited:
+   `Rule::unique('teachers')->ignore($this->route('teacher'))`.
+3. `TeacherController extends CrudController`, which implements the five
+   actions. It declares only `model()`, `formRequest()`, `defaultSort()` and
+   the `filterable()` / `sortable()` whitelists (see [Server side](#server-side)).
+   Every action starts from `query()`: override it to eager load relations.
+4. Routes in `routes/api.php`: `Route::apiResource('teachers', TeacherController::class)`.
+   Extra routes under the same prefix (like `students/stats`) go before it,
+   or the resource takes their last segment for an id.
 
-   | Method   | Path                  | Used by                              |
-   | -------- | --------------------- | ------------------------------------ |
-   | `POST`   | `/teachers/index`     | `useList` — filtered page            |
-   | `GET`    | `/teachers/view/{id}` | `useForm.fetchForm`                  |
-   | `POST`   | `/teachers/add`       | `useForm.submitForm` (new)           |
-   | `POST`   | `/teachers/edit/{id}` | `useForm.submitForm` (edit)          |
-   | `DELETE` | `/teachers/delete`    | `useForm.fetchDelete`, body `{ id }` |
+   | Method   | Path             | Used by                          |
+   | -------- | ---------------- | -------------------------------- |
+   | `GET`    | `/teachers`      | `useList` — filtered page        |
+   | `GET`    | `/teachers/{id}` | `useForm.fetchForm`              |
+   | `POST`   | `/teachers`      | `useForm.submitForm` (new) → 201 |
+   | `PUT`    | `/teachers/{id}` | `useForm.submitForm` (edit)      |
+   | `DELETE` | `/teachers/{id}` | `useForm.fetchDelete` → 204      |
 
 **Frontend**
 
@@ -333,27 +338,25 @@ The value must keep the shape of the filter's `type` (see the table above).
 
 ### Server side
 
-The list request is `POST {endpointApi}/index` with:
+The list request is `GET {endpointApi}` with everything in the query string:
 
-- body `{ filters: { <field>: { value, relative } } }`
-- query `page`, `sort`, `direction` (`ASC` | `DESC`), `limit` (capped at 100)
+- `page`, `sort`, `direction` (`ASC` | `DESC`), `limit` (capped at 100);
+- `filters[<field>][value]` and `filters[<field>][relative]`; a range sends
+  both ends by index, an open end empty:
+  `filters[data_nascita][value][0]=&filters[data_nascita][value][1]=2000-12-31`.
 
+`$fetchApi` builds that string from `{ filters: { <field>: { value, relative } } }`,
 and the response is `{ data: Row[], pagination: { total, per_page, current_page, last_page } }`.
 
-The controller whitelists filters and sort columns through
-[`HandlesListQuery`](../backend/app/Http/Controllers/Concerns/HandlesListQuery.php).
-From `StudentsController`:
+[`CrudController`](../backend/app/Http/Controllers/CrudController.php) runs the
+list through [`HandlesListQuery`](../backend/app/Http/Controllers/Concerns/HandlesListQuery.php);
+the entity controller only whitelists filters and sort columns. From
+`StudentController`:
 
 ```php
-use HandlesListQuery;
-
-public function index(Request $request)
+protected function defaultSort(): string
 {
-    $query = Student::query();
-    $this->applyFilters($query, $request);
-    $this->applySort($query, $request, 'cognome');
-
-    return $this->paginatedResponse($query, $request);
+    return 'cognome';
 }
 
 protected function filterable(): array
@@ -530,21 +533,20 @@ pages rarely call it directly. It returns:
 | `form`, `original`                       | Current values and the last loaded/saved snapshot                                                                                                        |
 | `loading`, `error`                       | Request state; `error` holds the last failure (for a submit, the rejected API error)                                                                     |
 | `getInitForm(base?)`                     | Empty form from `service.fields`, overridden by `base`                                                                                                   |
-| `fetchForm(id?)`                         | `GET {endpointApi}/view/{id}`; no id → empty form                                                                                                        |
-| `submitForm(options?, form?)`            | `POST {endpointApi}/add` or `/edit/{id}`; returns the saved record or `false`                                                                            |
-| `fetchDelete(id, { askConfirm = true })` | `DELETE {endpointApi}/delete` with `{ id }`; returns `true`/`false`                                                                                      |
+| `fetchForm(id?)`                         | `GET {endpointApi}/{id}`; no id → empty form                                                                                                             |
+| `submitForm(options?, form?)`            | `PUT {endpointApi}/{id}` when the form has an `id`, else `POST {endpointApi}`; returns the saved record or `false`                                       |
+| `fetchDelete(id, { askConfirm = true })` | `DELETE {endpointApi}/{id}`; returns `true`/`false`                                                                                                      |
 | `isDirty(field?)`, `formIsDirty`         | Unsaved changes, on declared non-ignored fields only. Deep comparison (objects, arrays, dates); `null`, `undefined` and `""` count as equal at any depth |
 | `resetDirty()`                           | Takes the current values as the new snapshot                                                                                                             |
 | `onFormLeave()`                          | Asks to confirm when dirty; `true` if it's safe to leave                                                                                                 |
 
 `submitForm` options (`submitOptions` in `useModal`):
 
-| Option           | Default                        | Description                              |
-| ---------------- | ------------------------------ | ---------------------------------------- |
-| `filterFields`   | `false` (`true` in the modal)  | Send only fields declared in the service |
-| `action`         | `"edit"` if `id`, else `"add"` | Last segment of the URL                  |
-| `notifySuccess`  | `true`                         | Success toast                            |
-| `successMessage` | `"Salvato"`                    | Its text                                 |
+| Option           | Default                       | Description                              |
+| ---------------- | ----------------------------- | ---------------------------------------- |
+| `filterFields`   | `false` (`true` in the modal) | Send only fields declared in the service |
+| `notifySuccess`  | `true`                        | Success toast                            |
+| `successMessage` | `"Salvato"`                   | Its text                                 |
 
 ## Event bus
 
@@ -575,17 +577,25 @@ In dev builds every emit and listen is logged to the console (`LOG_EVENTS` in
 const { $fetchApi } = useNuxtApp();
 
 const res = await $fetchApi.get<{ data: Stats }>("/students/stats");
-await $fetchApi.post(
-  "/students/index",
-  { filters: {} },
-  { params: { page: 1 } },
-);
-await $fetchApi.delete("/students/delete", { id: 3 });
+await $fetchApi.get("/students", {
+  params: {
+    page: 1,
+    filters: { attivo: { value: "1", relative: "equals" } },
+  },
+});
+await $fetchApi.post("/students", { nome: "Anna", cognome: "Verdi" });
+await $fetchApi.put("/students/3", { nome: "Anna", cognome: "Neri" });
+await $fetchApi.delete("/students/3");
 ```
 
 - Paths start with `/`: they are appended to `runtimeConfig.public.apiBaseUrl`.
-- `options.params` becomes the query string.
-- Successful responses are wrapped: `{ data: … }`.
+- `get` and `delete` take `(url, options?)`; `post` and `put` take
+  `(url, body?, options?)`.
+- `options.params` becomes the query string. Nested objects and arrays become
+  bracketed keys (`filters[attivo][value]=1`, arrays by index) and `null`
+  becomes an empty value, which Laravel reads back as `null`.
+- Successful responses are wrapped: `{ data: … }`. A 204 (delete) resolves
+  to an empty string.
 - Errors reject with `{ error, status, ...body }`; for a 422 the body includes
   Laravel's `errors: { field: [messages] }`. A 401 logs the user out.
 - A `warnings` array in a response is shown as warning toasts.

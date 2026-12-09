@@ -1,11 +1,11 @@
 import { useAuthStore } from "~/stores/auth";
 
 export const fetchApi = {
-  get: request("GET"),
+  get: (url, options) => request("GET")(url, undefined, options),
   post: request("POST"),
-  delete: request("DELETE"),
+  put: request("PUT"),
+  delete: (url, options) => request("DELETE")(url, undefined, options),
   getAuthHeader: authHeader,
-  // put: request('PUT'),
 };
 function request(method) {
   return (url, body, options) => {
@@ -30,10 +30,8 @@ function request(method) {
         requestOptions.body = body;
       }
     }
-    const paramsString =
-      options && options.params
-        ? "?" + new URLSearchParams(options.params)
-        : "";
+    const query = options?.params ? toQueryString(options.params) : "";
+    const paramsString = query ? "?" + query : "";
 
     // Questa chiamata è alla fetch del browser, mentre $fetch userebbe ofetch,
     // che però dà problemi nel recupero del data in caso di errore (è inaccessibile)
@@ -46,6 +44,21 @@ function request(method) {
 }
 
 // helper functions
+
+// Nested values become bracketed keys with explicit indexes, which PHP parses
+// back into arrays: filters[data_nascita][value][0]=2020-01-01. An index
+// keeps an empty slot in place; null travels as "", which Laravel reads as null.
+function toQueryString(params, prefix = "") {
+  return Object.entries(params)
+    .map(([key, value]) => {
+      const name = prefix ? `${prefix}[${key}]` : key;
+      return value !== null && typeof value === "object"
+        ? toQueryString(value, name)
+        : `${encodeURIComponent(name)}=${encodeURIComponent(value ?? "")}`;
+    })
+    .filter(Boolean)
+    .join("&");
+}
 
 function authHeader() {
   const { token } = useAuthStore();

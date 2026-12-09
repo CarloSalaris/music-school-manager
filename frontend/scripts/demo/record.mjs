@@ -86,8 +86,11 @@ async function scroll(dy) {
 
 // Runs an action that reloads the list and waits for the new page of data
 async function reloadsList(action) {
-  const response = page.waitForResponse((r) =>
-    r.url().includes("/students/index"),
+  // GET only: the CORS preflight (OPTIONS) hits the same URL first
+  const response = page.waitForResponse(
+    (r) =>
+      r.request().method() === "GET" &&
+      new URL(r.url()).pathname.endsWith("/api/students"),
   );
   await action();
   await response;

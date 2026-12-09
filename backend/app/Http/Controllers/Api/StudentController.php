@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\CrudController;
+use App\Http\Requests\StudentRequest;
+use App\Models\Student;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
+
+class StudentController extends CrudController
+{
+    protected function model(): string
+    {
+        return Student::class;
+    }
+
+    protected function formRequest(): string
+    {
+        return StudentRequest::class;
+    }
+
+    protected function defaultSort(): string
+    {
+        return 'cognome';
+    }
+
+    protected function filterable(): array
+    {
+        return [
+            'search' => ['columns' => ['nome', 'cognome'], 'relative' => 'contains'],
+            'attivo' => ['columns' => ['attivo'], 'relative' => 'equals'],
+            'is_minorenne' => [
+                'relative' => 'equals',
+                'apply' => fn (Builder $query, $value) => $query->minorenne(
+                    $this->booleanValue($value, 'is_minorenne'),
+                ),
+            ],
+            'data_nascita' => ['columns' => ['data_nascita'], 'relative' => 'between'],
+        ];
+    }
+
+    protected function sortable(): array
+    {
+        return ['nome', 'cognome', 'email', 'telefono', 'attivo'];
+    }
+
+    public function stats(): JsonResponse
+    {
+        return response()->json([
+            'data' => [
+                'total' => $this->query()->count(),
+                'active' => $this->query()->where('attivo', true)->count(),
+            ],
+        ]);
+    }
+}
