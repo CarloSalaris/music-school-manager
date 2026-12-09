@@ -1,4 +1,12 @@
 declare module "#app" {
+  // Read by middleware/auth.global.ts
+  interface PageMeta {
+    /** Reachable without signing in (the login page) */
+    public?: boolean;
+    /** Permission the page needs, e.g. "students.view"; the sidebar hides its link without it */
+    permission?: string;
+  }
+
   interface NuxtApp {
     $fetchApi: {
       get: <T = unknown>(

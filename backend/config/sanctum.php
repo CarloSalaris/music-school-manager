@@ -39,6 +39,9 @@ return [
 
     'guard' => ['web'],
 
+    // Under /api like every other endpoint: GET /api/sanctum/csrf-cookie
+    'prefix' => 'api/sanctum',
+
     /*
     |--------------------------------------------------------------------------
     | Expiration Minutes

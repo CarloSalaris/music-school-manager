@@ -1,49 +1,88 @@
 /**
- * AuthStore — authentication state management.
+ * AuthStore — the signed-in user and what their role may do.
  *
- * Manages the Sanctum API token and current user data.
- * Used by fetchApi to inject Authorization headers
- * and handle 401 auto-logout.
- *
- * TODO: Will be expanded when building the login page:
- * - login/logout API calls
- * - role-based access (admin, segreteria, insegnante, studente)
- * - persist token across page refreshes (pinia-plugin-persistedstate)
+ * The session itself is an httpOnly cookie (Sanctum SPA mode): the store holds
+ * no secret and isn't persisted. On page load the route middleware calls
+ * `fetchUser()` once to ask the API who is signed in.
  */
 import { defineStore } from "pinia";
 
 interface AuthUser {
   id: number;
-  nome: string;
-  cognome: string;
+  name: string;
   email: string;
   role: string;
+  // "<resource>.<action>", e.g. "students.delete" (from the backend's Role enum)
+  permissions: string[];
 }
 
-interface LogoutOptions {
-  message?: string;
+interface Credentials {
+  email: string;
+  password: string;
 }
 
 export const useAuthStore = defineStore("AuthStore", {
   state: () => ({
-    token: null as string | null,
     user: null as AuthUser | null,
+    // fetchUser has run since the page loaded
+    checked: false,
   }),
 
   getters: {
-    isAuthenticated: (state) => !!state.token,
+    isAuthenticated: (state) => !!state.user,
     userRole: (state) => state.user?.role ?? "",
+    // Only hides what the role can't use: the API enforces it anyway
+    can: (state) => (permission: string) =>
+      state.user?.permissions.includes(permission) ?? false,
   },
 
   actions: {
-    setAuth(token: string, user: AuthUser) {
-      this.token = token;
-      this.user = user;
+    async fetchUser() {
+      try {
+        const res = await useNuxtApp().$fetchApi.get<{ data: AuthUser }>(
+          "/user",
+        );
+        this.user = res.data;
+      } catch {
+        this.user = null;
+      } finally {
+        this.checked = true;
+      }
     },
 
-    logout(_options: LogoutOptions = {}) {
-      this.token = null;
+    // Rejects with the API error: `errors` (422) or `error`
+    async login(credentials: Credentials) {
+      const { $fetchApi } = useNuxtApp();
+      // Sets the XSRF-TOKEN cookie, which the login POST must echo back
+      await $fetchApi.get("/sanctum/csrf-cookie");
+      const res = await $fetchApi.post<{ data: AuthUser }>(
+        "/login",
+        credentials,
+      );
+      this.user = res.data;
+    },
+
+    async logout() {
+      try {
+        await useNuxtApp().$fetchApi.post("/logout");
+      } catch {
+        // The session was already gone: nothing left to end
+      }
       this.user = null;
+      await navigateTo("/login");
+    },
+
+    // The API answered 401/419: the session ended (expired or logged out elsewhere)
+    sessionExpired(message?: string) {
+      // Not signed in yet: the route middleware sends the user to the login page
+      if (!this.user) return;
+      this.user = null;
+      // Shown while the page changes to /login: kept across the URL change
+      // (vue3-toastify clears toasts on it by default) and for longer
+      toastWarning(message ?? "Sessione scaduta: accedi di nuovo.", {
+        autoClose: 5000,
+        clearOnUrlChange: false,
+      });
       navigateTo("/login");
     },
   },

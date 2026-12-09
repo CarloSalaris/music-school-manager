@@ -9,11 +9,13 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * The five actions of `Route::apiResource` for one model. A concrete
  * controller only declares the model, its form request and the list
- * whitelists (filterable/sortable, from HandlesListQuery).
+ * whitelists (filterable/sortable, from HandlesListQuery). Every action is
+ * authorized by the model's policy before it validates or touches data.
  */
 abstract class CrudController extends Controller
 {
@@ -39,6 +41,8 @@ abstract class CrudController extends Controller
 
     public function index(Request $request): JsonResponse
     {
+        Gate::authorize('viewAny', $this->model());
+
         $query = $this->query();
         $this->applyFilters($query, $request);
         $this->applySort($query, $request, $this->defaultSort());
@@ -48,11 +52,16 @@ abstract class CrudController extends Controller
 
     public function show(string $id): JsonResponse
     {
-        return response()->json(['data' => $this->find($id)]);
+        $record = $this->find($id);
+        Gate::authorize('view', $record);
+
+        return response()->json(['data' => $record]);
     }
 
     public function store(): JsonResponse
     {
+        Gate::authorize('create', $this->model());
+
         $record = $this->query()->create($this->validated());
 
         // refresh(): the response carries the columns' DB defaults too
@@ -62,6 +71,8 @@ abstract class CrudController extends Controller
     public function update(string $id): JsonResponse
     {
         $record = $this->find($id);
+        Gate::authorize('update', $record);
+
         $record->update($this->validated());
 
         return response()->json(['data' => $record->refresh()]);
@@ -69,7 +80,10 @@ abstract class CrudController extends Controller
 
     public function destroy(string $id): Response
     {
-        $this->find($id)->delete();
+        $record = $this->find($id);
+        Gate::authorize('delete', $record);
+
+        $record->delete();
 
         return response()->noContent();
     }

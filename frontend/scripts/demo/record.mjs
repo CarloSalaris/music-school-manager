@@ -2,7 +2,8 @@
 // saves a few screenshots and turns the video into a GIF.
 //
 // Needs: the API on :8000 with freshly seeded data (`php artisan migrate:fresh
-// --seed`: the seed is fixed, so every run shows the same students), the dev
+// --seed`: the seed is fixed, so every run shows the same students, and it
+// creates the admin user the script signs in with), the dev
 // server on :3000, and ffmpeg on PATH for the GIF. Nothing is saved: the edit
 // in the modal is discarded.
 //
@@ -107,8 +108,13 @@ async function shot(name) {
   await cursor.evaluate((el) => (el.style.visibility = ""));
 }
 
-// --- Dashboard → list pre-filtered from a counter (deep link)
+// --- Sign in as the seeded admin: trimmed out of the GIF, like the page load
 await page.goto(BASE_URL);
+await page.getByLabel("Email").fill("admin@scuola.test");
+await page.getByLabel("Password").fill("password");
+await page.getByRole("button", { name: "Accedi" }).click();
+
+// --- Dashboard → list pre-filtered from a counter (deep link)
 await page.getByText("Iscritti attivi").waitFor();
 await page.mouse.move(SIZE.width / 2, SIZE.height / 2);
 const trimStart = (Date.now() - recordingStart) / 1000;

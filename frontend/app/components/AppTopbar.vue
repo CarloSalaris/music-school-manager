@@ -25,6 +25,20 @@
         :aria-label="isDark ? 'Attiva tema chiaro' : 'Attiva tema scuro'"
         @click="themeStore.toggle()"
       />
+
+      <template v-if="user">
+        <span class="hidden sm:inline text-sm text-muted-color">
+          {{ user.name }}
+        </span>
+        <Button
+          icon="pi pi-sign-out"
+          text
+          rounded
+          aria-label="Esci"
+          title="Esci"
+          @click="authStore.logout()"
+        />
+      </template>
     </div>
   </header>
 </template>
@@ -35,4 +49,6 @@ import { storeToRefs } from "pinia";
 const uiStore = useUiStore();
 const themeStore = useThemeStore();
 const { isDark } = storeToRefs(themeStore);
+const authStore = useAuthStore();
+const { user } = storeToRefs(authStore);
 </script>

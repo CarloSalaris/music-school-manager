@@ -4,7 +4,11 @@
       Dashboard
     </h1>
 
-    <div v-if="loading" class="text-muted-color py-4">
+    <p v-if="!canSeeStudents" class="text-muted-color">
+      Nessuna sezione disponibile per il tuo ruolo.
+    </p>
+
+    <div v-else-if="loading" class="text-muted-color py-4">
       Caricamento in corso...
     </div>
 
@@ -78,7 +82,11 @@ const inactive = computed(() =>
   stats.value ? stats.value.total - stats.value.active : 0,
 );
 
+// Every card here is about students for now
+const canSeeStudents = useAuthStore().can("students.view");
+
 onMounted(async () => {
+  if (!canSeeStudents) return;
   loading.value = true;
   error.value = null;
   try {
