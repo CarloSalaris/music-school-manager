@@ -31,7 +31,10 @@ class AuthTest extends TestCase
         ])
             ->assertOk()
             ->assertJsonPath('data.role', 'segreteria')
-            ->assertJsonPath('data.permissions', ['students.view', 'students.create', 'students.update'])
+            ->assertJsonPath('data.permissions', [
+                'students.view', 'students.create', 'students.update',
+                'instruments.view', 'instruments.create', 'instruments.update',
+            ])
             ->assertJsonMissingPath('data.password');
 
         $this->assertAuthenticated();

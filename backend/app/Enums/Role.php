@@ -19,10 +19,14 @@ enum Role: string
             // Only admins manage accounts: whoever can create users could grant any role
             self::Admin => [
                 'students.view', 'students.create', 'students.update', 'students.delete',
+                'instruments.view', 'instruments.create', 'instruments.update', 'instruments.delete',
                 'users.view', 'users.create', 'users.update', 'users.delete',
             ],
-            // Deleting a student erases their history: admins only
-            self::Segreteria => ['students.view', 'students.create', 'students.update'],
+            // Deleting a record erases its history: admins only
+            self::Segreteria => [
+                'students.view', 'students.create', 'students.update',
+                'instruments.view', 'instruments.create', 'instruments.update',
+            ],
             // Until teachers exist, a teacher can't be scoped to their own students
             self::Insegnante => [],
         };
