@@ -26,7 +26,7 @@ The GIF and screenshots are recorded by a script (`npm run demo` in `frontend/`,
 
 ## Features
 
-Current (`v0.3.0`):
+Current (`v0.4.0`):
 
 - Full CRUD for Students (list, create, edit, delete)
 - Paginated, sortable data table
@@ -46,7 +46,7 @@ Current (`v0.3.0`):
 
 Roadmap:
 
-- Record-level access (a teacher sees only their own students) and user management
+- Record-level access (a teacher sees only their own students)
 - Instruments, Teachers, Lessons, Enrollments, Attendance, Recitals
 - Lookups, quick filters (button groups) and saved filter presets
 - Frontend tests (Vitest for composables)
