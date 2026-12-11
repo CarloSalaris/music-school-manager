@@ -26,7 +26,7 @@ The GIF and screenshots are recorded by a script (`npm run demo` in `frontend/`,
 
 ## Features
 
-Current (`v0.3.0`):
+Current (`v0.4.0`):
 
 - Full CRUD for Students (list, create, edit, delete)
 - Paginated, sortable data table
@@ -39,13 +39,14 @@ Current (`v0.3.0`):
 - Event-bus-based list refresh after mutations
 - Server-side validation via Laravel Form Requests, errors shown under each form field
 - Login with roles (admin, segreteria, insegnante): Sanctum session cookie, permissions enforced by policies, the UI hides what a role can't use
+- User management for admins (accounts, roles), everyone editing their own account (name, email, password), and a command to create the first admin
 - Feature tests (PHPUnit) for the students API, the list filters, login and permissions
 - CI on GitHub Actions: backend tests and Pint, frontend typecheck and ESLint on every push
 - Custom PrimeVue theme with a persisted dark mode
 
 Roadmap:
 
-- Record-level access (a teacher sees only their own students) and user management
+- Record-level access (a teacher sees only their own students)
 - Instruments, Teachers, Lessons, Enrollments, Attendance, Recitals
 - Lookups, quick filters (button groups) and saved filter presets
 - Frontend tests (Vitest for composables)
@@ -102,6 +103,10 @@ The seed creates one development user per role, all with password `password`:
 | `admin@scuola.test`      | admin      | everything                                     |
 | `segreteria@scuola.test` | segreteria | view, add and edit students (no delete)        |
 | `insegnante@scuola.test` | insegnante | dashboard only, until teachers are implemented |
+
+Accounts are created by an admin on the **Utenti** page. These demo users are
+never seeded in production: create the first admin of a real installation
+with `php artisan app:create-admin`.
 
 ## Available Commands
 

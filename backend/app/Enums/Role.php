@@ -16,7 +16,11 @@ enum Role: string
     public function permissions(): array
     {
         return match ($this) {
-            self::Admin => ['students.view', 'students.create', 'students.update', 'students.delete'],
+            // Only admins manage accounts: whoever can create users could grant any role
+            self::Admin => [
+                'students.view', 'students.create', 'students.update', 'students.delete',
+                'users.view', 'users.create', 'users.update', 'users.delete',
+            ],
             // Deleting a student erases their history: admins only
             self::Segreteria => ['students.view', 'students.create', 'students.update'],
             // Until teachers exist, a teacher can't be scoped to their own students

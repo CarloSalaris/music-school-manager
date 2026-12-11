@@ -647,9 +647,37 @@ the frontend only hides what the role can't use:
 - inside a page, `can(...)` drives single controls:
   `showDelete: authStore.can("teachers.delete")`.
 
-Development users, one per role, all with password `password`:
+### Accounts
+
+Accounts are created by an admin: there is no sign-up page. Admins manage
+them on **Utenti** (`/users`, the `users.*` permissions; an entity like any
+other, see the recipe): name, email, role and password. Nobody can delete
+their own account or change their own role (the form shows it, the API
+refuses it).
+
+`UsersForm` hides the password of an existing user behind a "Cambia password"
+link: it opens the new password and its confirmation in the same form (closing
+it clears them), so an empty password keeps the current one. A new user has
+the two fields right away.
+
+**Your own account** is the same form: the user's name in the topbar
+(`AppTopbar`) opens `UsersForm` on your own record, in the same `useModal`
+as the list does. Everyone may view and edit their own record (and only
+that), so it works for every role. The form then also asks for **"Password
+attuale"** whenever the email or the password changes (`users-current-password`,
+shown only then); an admin editing someone else never sees it. After a save,
+`AppTopbar` reloads the user (`authStore.fetchUser()`) so the name shown
+follows.
+
+The role select reads `app/config/roles.ts`: names and labels only, kept in
+step with the backend's `Role` enum until the LookupStore replaces it.
+
+**Development users**, one per role, all with password `password`:
 `admin@scuola.test`, `segreteria@scuola.test`, `insegnante@scuola.test`
 (`php artisan db:seed --class=UserSeeder` adds them to an existing database).
+They are **never seeded in production**: the first admin of a real
+installation is created with `php artisan app:create-admin`, which asks for
+name, email and password.
 
 ## Dates
 
@@ -685,7 +713,8 @@ light and dark, through SweetAlert2's CSS variables in `main.css`.
   page's link (no route change).
   Its entries come from `app/config/navigation.ts` (`{ label, icon, to }`),
   each shown only if the role may open its page.
-- `AppTopbar` shows the signed-in user's name and the logout button.
+- `AppTopbar` shows the signed-in user's name (it opens your own user form)
+  and the logout button, which asks for confirmation first.
 - The theme is `app/theme/preset.ts`: Aura with two knobs, `PRIMARY` and
   `NEUTRAL` (palette names such as `"teal"`, `"gray"`).
 - Style custom markup with PrimeVue tokens so it follows light and dark mode:

@@ -6,17 +6,28 @@
 
 return [
     'boolean' => 'Il campo :attribute deve essere vero o falso.',
+    'confirmed' => 'La conferma del campo :attribute non corrisponde.',
+    'current_password' => 'La password non è corretta.',
     'date_format' => 'Il campo :attribute non contiene una data valida.',
+    'different' => 'Il campo :attribute deve essere diverso da :other.',
     'email' => 'Il campo :attribute deve contenere un indirizzo email valido.',
+    'enum' => 'Il valore selezionato per :attribute non è valido.',
     'max' => [
         'string' => 'Il campo :attribute non può superare :max caratteri.',
     ],
+    'min' => [
+        'string' => 'Il campo :attribute deve contenere almeno :min caratteri.',
+    ],
     'required' => 'Il campo :attribute è obbligatorio.',
     'string' => 'Il campo :attribute deve contenere del testo.',
+    'unique' => 'Il valore del campo :attribute è già in uso.',
 
     // Shown in place of the column name; columns not listed here read fine
     // with underscores turned into spaces (codice_fiscale → codice fiscale)
     'attributes' => [
+        'name' => 'nome',
+        'role' => 'ruolo',
+        'current_password' => 'password attuale',
         'data_nascita' => 'data di nascita',
         'citta' => 'città',
         'cap' => 'CAP',
