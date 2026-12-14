@@ -39,6 +39,7 @@ Current:
 - Event-bus-based list refresh after mutations
 - Server-side validation via Laravel Form Requests, errors shown under each form field
 - Login with roles (admin, segreteria, insegnante): Sanctum session cookie, permissions enforced by policies, the UI hides what a role can't use
+- Record-level access: a teacher reads only their own students and enrollments (lists, details, dashboard, select options), in read-only modals
 - User management for admins (accounts, roles), everyone editing their own account (name, email, password), and a command to create the first admin
 - Lookups: select options (students, teachers, instruments, roles) served by one API endpoint, authorized per lookup and cached in a Pinia store
 - Feature tests (PHPUnit) for the entity APIs, the lookups, the list filters, login and permissions
@@ -47,7 +48,6 @@ Current:
 
 Roadmap:
 
-- Record-level access (a teacher sees only their own students)
 - Lessons, Attendance, Recitals
 - Quick filters (button groups) and saved filter presets
 - Frontend tests (Vitest for composables)
@@ -103,7 +103,7 @@ The seed creates one development user per role, all with password `password`:
 | ------------------------ | ---------- | ------------------------------------------------------------------------------ |
 | `admin@scuola.test`      | admin      | everything                                                                     |
 | `segreteria@scuola.test` | segreteria | view, add and edit students, teachers, enrollments and instruments (no delete) |
-| `insegnante@scuola.test` | insegnante | dashboard only, until record-level access shows a teacher their students       |
+| `insegnante@scuola.test` | insegnante | read only: their own students (with the parents' contacts) and enrollments     |
 
 Accounts are created by an admin on the **Utenti** page. These demo users are
 never seeded in production: create the first admin of a real installation

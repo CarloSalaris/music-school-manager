@@ -189,12 +189,14 @@ const teachersService: ServiceInterface = {
 export default teachersService;
 ```
 
-- **Columns** — `{ label, field, sortable?, formatter?, format?, align?, headerClass?, bodyClass? }`.
+- **Columns** — `{ label, field, sortable?, formatter?, format?, link?, align?, headerClass?, bodyClass? }`.
   `align` (`"center"` | `"right"`) aligns header and cells together;
   `formatter: "boolean"` renders a check/cross icon; `format: (row) => string`
   computes the cell's text, e.g. the names of a relation
-  (`row.instruments.map((i) => i.nome).join(", ")`). Columns are declared only
-  here, never in the page.
+  (`row.instruments.map((i) => i.nome).join(", ")`); `link: true` makes the
+  text a button that emits `cell-click` instead of the row's click (see
+  [`ListIndex`](#list-page--listindex)). Columns are declared only here, never
+  in the page.
 - **Fields** — the form's shape. A field without `default` starts as `""`.
   `ignore: true` excludes it from dirty tracking (use it for `id` and
   display-only values). With `filterFields`, which the modal turns on, only
@@ -218,12 +220,27 @@ export default teachersService;
 </template>
 ```
 
-| API              | Description                                                     |
-| ---------------- | --------------------------------------------------------------- |
-| prop `service`   | The entity's `ServiceInterface`                                 |
-| emit `add`       | The "Aggiungi …" button was clicked                             |
-| emit `row-click` | A row was clicked; payload: the row object                      |
-| slot `filters`   | Filter bar, rendered above the table (usually `<FiltersXxx />`) |
+| API               | Description                                                                             |
+| ----------------- | --------------------------------------------------------------------------------------- |
+| prop `service`    | The entity's `ServiceInterface`                                                         |
+| prop `can-add`    | Default `true`; `false` hides "Aggiungi …": `:can-add="authStore.can('x.create')"`      |
+| emit `add`        | The "Aggiungi …" button was clicked                                                     |
+| emit `row-click`  | A row was clicked; payload: the row object                                              |
+| emit `cell-click` | The cell of a `link` column was clicked (the row's click is not sent): `{ field, row }` |
+| slot `filters`    | Filter bar, rendered above the table (usually `<FiltersXxx />`)                         |
+
+A `link` column opens what its cell points to, over the list. The enrollments
+page opens the student's record from the student's name:
+
+```js
+function onCellClick({ field, row }) {
+  if (field !== "student") return;
+  modal.open({
+    ...studentModalConfig,
+    id: row.student_id,
+  });
+}
+```
 
 Behaviour worth knowing:
 
@@ -458,11 +475,14 @@ lookupStore.load(["instruments"]);
   `onClose: ({ action }) => action && lookupStore.invalidate("instruments")`.
 - The lookups so far: `students`, `teachers`, `instruments` and `roles`.
   A `teachers` option also carries `instrument_ids`, so a form can offer only
-  the teachers of the chosen instrument (`EnrollmentsForm`).
+  the teachers of the chosen instrument (`EnrollmentsForm`). `instruments`,
+  `teachers` and `roles` are open to anyone signed in (names only);
+  `students` lists only the students the user may reach.
 - **A new lookup** is one entry in `LookupController::sources()` (backend):
   the model whose `viewAny` policy guards it (`null` for anyone signed in,
-  like `roles`) and a function returning `{ value, label }` rows. An unknown
-  name is a 422, a lookup the role may not see a 403.
+  like `roles`) and a function returning `{ value, label }` rows; records a
+  role reaches only in part go through the model's `visibleTo` scope, as
+  `students` does. An unknown name is a 422, a lookup the role may not see a 403.
 
 ## Modal CRUD — `useModal` and the form component
 
@@ -500,7 +520,7 @@ const onEdit = (row) =>
 | ------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------- |
 | `service`           | —            | The entity's service                                                                                                       |
 | `component`         | —            | The form component: an imported component wrapped in `markRaw`, or its name as a string (resolved with `resolveComponent`) |
-| `title`             | —            | Dialog header; `$$` becomes "Aggiungi" / "Modifica"                                                                        |
+| `title`             | —            | Dialog header; `$$` becomes "Aggiungi" / "Modifica" ("Dettagli" when `readonly`)                                           |
 | `event`             | —            | Event sent after a submit or a delete (not when dismissed) with the form as payload — usually `Model:refreshList`          |
 | `id`                | —            | Record to edit; omit to create                                                                                             |
 | `fields`, `prefill` | `{}`         | Initial values for a **new** record (`prefill` wins on the same key); ignored when editing                                 |
@@ -508,6 +528,7 @@ const onEdit = (row) =>
 | `submitOptions`     | `{}`         | Passed to `useForm.submitForm` (see [`useForm`](#useform))                                                                 |
 | `confirmText`       | `"Conferma"` | Submit button label                                                                                                        |
 | `showFooter`        | `true`       | Hide the buttons for read-only content                                                                                     |
+| `readonly`          | `false`      | Shows the record for a role that can't change it: no footer, inputs disabled. Usually `!authStore.can("x.update")`         |
 | `size`              | `"md"`       | `sm` 25rem · `md` 40rem · `lg` 55rem · `xl` 70rem                                                                          |
 | `onClose`           | —            | `({ action, form }) => void`; `action` is `"submit"`, `"delete"` or `""` (dismissed)                                       |
 
@@ -587,7 +608,11 @@ Rules:
 - bind inputs with `v-model="form.<field>"`; the field must be in `service.fields`;
 - input ids are `<entity>-<field>` so they stay unique on the page;
 - every input sits in a `FormGroup` with `:dirty="isFieldDirty('<field>')"`,
-  checkboxes too (`inline`, as `StudentsForm` does for "Allievo attivo").
+  checkboxes too (`inline`, as `StudentsForm` does for "Allievo attivo");
+- a read-only modal wraps the form in a disabled `<fieldset>`, which disables
+  every native input (text, date, checkbox, textarea). A `Select` or
+  `MultiSelect` isn't one: give it `:disabled="modalStore.readonly"`, as
+  `EnrollmentsForm` does.
 
 `FormGroup` (`Form/FormGroup.vue`) is the label + input + error wrapper, used
 by forms and filters:
@@ -711,7 +736,15 @@ the frontend only hides what the role can't use:
 
 - `public: true` makes a page reachable when signed out (only `/login`);
 - inside a page, `can(...)` drives single controls:
-  `showDelete: authStore.can("teachers.delete")`.
+  `showDelete: authStore.can("teachers.delete")`, and for a role that only
+  reads, `:can-add="authStore.can('students.create')"` on `ListIndex` and
+  `readonly: !authStore.can("students.update")` on the modal.
+
+**Which records** a role reaches is up to the API, not the frontend: an
+`insegnante` gets only their own active enrollments and those students, in
+the lists, the dashboard counts and the lookups alike. The pages need no
+check of their own; filters that make no sense for a role (an insegnante
+filtering by teacher) are hidden with `excludedRoles`.
 
 ### Accounts
 
@@ -748,7 +781,8 @@ everyone's own form shows their role.
 **Development users**, one per role, all with password `password`:
 `admin@scuola.test`, `segreteria@scuola.test`, `insegnante@scuola.test`
 (`php artisan db:seed --class=UserSeeder` adds them to an existing database).
-They are **never seeded in production**: the first admin of a real
+The insegnante is linked to the teacher of the first active enrollment, so it
+has students to see. They are **never seeded in production**: the first admin of a real
 installation is created with `php artisan app:create-admin`, which asks for
 name, email and password.
 
