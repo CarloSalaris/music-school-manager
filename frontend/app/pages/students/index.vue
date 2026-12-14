@@ -1,5 +1,10 @@
 <template>
-  <ListIndex :service="studentsService" @add="onAdd" @row-click="onEdit">
+  <ListIndex
+    :service="studentsService"
+    :can-add="authStore.can('students.create')"
+    @add="onAdd"
+    @row-click="onEdit"
+  >
     <template #filters>
       <FiltersStudents />
     </template>
@@ -40,6 +45,7 @@ function onEdit(row) {
     ...modalConfig,
     id: row.id,
     showDelete: authStore.can("students.delete"),
+    readonly: !authStore.can("students.update"),
   });
 }
 </script>

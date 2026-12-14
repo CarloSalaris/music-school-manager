@@ -72,6 +72,12 @@ export interface ListColumn {
    */
   format?: (row: Row) => string;
 
+  /**
+   * The cell's text is a button that emits ListIndex's `cell-click` instead of
+   * the row's: the page opens what it points to (e.g. the enrollment's student)
+   */
+  link?: boolean;
+
   /** Aligns header and cells together */
   align?: "center" | "right";
 

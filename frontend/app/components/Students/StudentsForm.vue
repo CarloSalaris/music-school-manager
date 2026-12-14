@@ -65,6 +65,54 @@
       </FormGroup>
     </div>
 
+    <!-- Genitore: the contact a teacher needs for a minor -->
+    <h3 class="text-sm font-semibold text-muted-color mt-2">
+      Genitore o tutore
+    </h3>
+    <div class="grid grid-cols-2 gap-4">
+      <FormGroup
+        label="Nome"
+        input-id="students-genitore-nome"
+        :error="errors.genitore_nome?.[0]"
+        :dirty="isFieldDirty('genitore_nome')"
+      >
+        <InputText id="students-genitore-nome" v-model="form.genitore_nome" />
+      </FormGroup>
+      <FormGroup
+        label="Cognome"
+        input-id="students-genitore-cognome"
+        :error="errors.genitore_cognome?.[0]"
+        :dirty="isFieldDirty('genitore_cognome')"
+      >
+        <InputText
+          id="students-genitore-cognome"
+          v-model="form.genitore_cognome"
+        />
+      </FormGroup>
+    </div>
+
+    <div class="grid grid-cols-2 gap-4">
+      <FormGroup
+        label="Email"
+        input-id="students-genitore-email"
+        :error="errors.genitore_email?.[0]"
+        :dirty="isFieldDirty('genitore_email')"
+      >
+        <InputText id="students-genitore-email" v-model="form.genitore_email" />
+      </FormGroup>
+      <FormGroup
+        label="Telefono"
+        input-id="students-genitore-telefono"
+        :error="errors.genitore_telefono?.[0]"
+        :dirty="isFieldDirty('genitore_telefono')"
+      >
+        <InputText
+          id="students-genitore-telefono"
+          v-model="form.genitore_telefono"
+        />
+      </FormGroup>
+    </div>
+
     <!-- Stato attivo -->
     <FormGroup
       label="Allievo attivo"

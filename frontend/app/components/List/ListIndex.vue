@@ -5,6 +5,7 @@
         {{ listConfig.title }}
       </h1>
       <Button
+        v-if="canAdd"
         :label="`Aggiungi ${listConfig.itemLabel}`"
         icon="pi pi-plus"
         @click="emit('add')"
@@ -72,6 +73,16 @@
               "
             />
           </template>
+          <!-- DataTable ignores a click on a button, so the row isn't selected too -->
+          <template v-else-if="column.link" #body="{ data }">
+            <button
+              type="button"
+              class="text-left text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary rounded-sm"
+              @click="emit('cell-click', { field: column.field, row: data })"
+            >
+              {{ column.format ? column.format(data) : data[column.field] }}
+            </button>
+          </template>
           <template v-else-if="column.format" #body="{ data }">
             {{ column.format(data) }}
           </template>
@@ -93,8 +104,20 @@ import type { Row, ServiceInterface } from "~/types/serviceInterface";
 //   <ListIndex :service="studentsService" @add="onAdd" @row-click="onEdit">
 //     <template #filters><FiltersStudents /></template>
 //   </ListIndex>
-const props = defineProps<{ service: ServiceInterface }>();
-const emit = defineEmits<{ add: []; "row-click": [row: Row] }>();
+const props = withDefaults(
+  defineProps<{
+    service: ServiceInterface;
+    // Hide "Aggiungi" from a role that can't create: authStore.can("x.create")
+    canAdd?: boolean;
+  }>(),
+  { canAdd: true },
+);
+const emit = defineEmits<{
+  add: [];
+  "row-click": [row: Row];
+  // A `link` column's cell was clicked instead of its row
+  "cell-click": [payload: { field: string; row: Row }];
+}>();
 
 // The header content is a flex row, so it aligns with justify-content
 const JUSTIFY = { center: "center", right: "flex-end" } as const;

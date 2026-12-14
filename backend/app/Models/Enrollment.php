@@ -2,8 +2,11 @@
 
 namespace App\Models;
 
+use App\Enums\Role;
 use Database\Factories\EnrollmentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -46,5 +49,23 @@ class Enrollment extends Model
     public function teacher(): BelongsTo
     {
         return $this->belongsTo(Teacher::class);
+    }
+
+    /**
+     * The enrollments a user may reach: all of them, except for an insegnante,
+     * who reaches their own active ones (an ended one is history, and with it
+     * the student's data). The rule of record-level access: Student::visibleTo
+     * follows it.
+     */
+    #[Scope]
+    protected function visibleTo(Builder $query, User $user): void
+    {
+        if ($user->role !== Role::Insegnante) {
+            return;
+        }
+
+        $user->teacher_id === null
+            ? $query->whereKey([]) // account not linked to a teacher record yet: nothing
+            : $query->where('teacher_id', $user->teacher_id)->where('attivo', true);
     }
 }

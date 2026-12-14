@@ -9,6 +9,8 @@ export const useModalStore = defineStore("ModalStore", {
     extra: null as unknown,
     // The open form's useForm().isDirty, set by useModal
     isDirty: (() => false) as (field?: string) => boolean,
+    // Set by useModal: a form with Selects disables them (the fieldset covers the rest)
+    readonly: false,
   }),
   getters: {
     /** A field changed from its loaded value: only for an existing record, not a new one */
@@ -28,6 +30,7 @@ export const useModalStore = defineStore("ModalStore", {
       this.formOptions = null;
       this.extra = null;
       this.isDirty = () => false;
+      this.readonly = false;
     },
   },
 });

@@ -20,12 +20,15 @@ class EnrollmentController extends CrudController
     }
 
     /**
-     * Whole related models, not a few columns: the student and the teacher
-     * append derived values that read other columns and relations
+     * Only what the user may reach (Enrollment::visibleTo). Whole related
+     * models, not a few columns: the student and the teacher append derived
+     * values that read other columns and relations.
      */
     protected function query(): Builder
     {
-        return Enrollment::query()->with(['student', 'instrument', 'teacher.instruments']);
+        return Enrollment::query()
+            ->visibleTo(request()->user())
+            ->with(['student', 'instrument', 'teacher.instruments']);
     }
 
     protected function defaultSort(): string

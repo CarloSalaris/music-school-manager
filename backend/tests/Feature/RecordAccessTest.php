@@ -1,0 +1,82 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\Role;
+use App\Models\Enrollment;
+use App\Models\Student;
+use App\Models\Teacher;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/** An insegnante reaches their own active enrollments and those students, nothing else */
+class RecordAccessTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Enrollment $mine;
+
+    private Enrollment $ended;
+
+    private Enrollment $others;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $teacher = Teacher::factory()->create();
+        $this->mine = Enrollment::factory()->create(['teacher_id' => $teacher->id]);
+        $this->ended = Enrollment::factory()->create(['teacher_id' => $teacher->id, 'attivo' => false]);
+        $this->others = Enrollment::factory()->create(); // another teacher's
+
+        $this->actingAs(User::factory()->create([
+            'role' => Role::Insegnante,
+            'teacher_id' => $teacher->id,
+        ]));
+    }
+
+    public function test_lists_stats_and_lookups_hold_only_their_students(): void
+    {
+        $this->getJson('/api/students')->assertOk()->assertJsonPath('data.*.id', [$this->mine->student_id]);
+        $this->getJson('/api/students/stats')->assertOk()->assertJsonPath('data.total', 1);
+        $this->getJson('/api/lookups?names[]=students')
+            ->assertOk()
+            ->assertJsonPath('data.students.*.value', [$this->mine->student_id]);
+    }
+
+    public function test_they_read_their_students_contacts_and_nobody_elses(): void
+    {
+        $this->getJson("/api/students/{$this->mine->student_id}")
+            ->assertOk()
+            ->assertJsonStructure(['data' => ['genitore_telefono', 'genitore_email']]);
+
+        // Missing, not forbidden: an id doesn't reveal that the record exists
+        $this->getJson("/api/students/{$this->ended->student_id}")->assertNotFound();
+        $this->getJson("/api/students/{$this->others->student_id}")->assertNotFound();
+    }
+
+    public function test_they_reach_only_their_active_enrollments(): void
+    {
+        $this->getJson('/api/enrollments')->assertOk()->assertJsonPath('data.*.id', [$this->mine->id]);
+
+        $this->getJson("/api/enrollments/{$this->ended->id}")->assertNotFound();
+        $this->getJson("/api/enrollments/{$this->others->id}")->assertNotFound();
+    }
+
+    public function test_an_account_without_a_teacher_record_reaches_nothing(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => Role::Insegnante]));
+
+        $this->getJson('/api/students')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/enrollments')->assertOk()->assertJsonCount(0, 'data');
+    }
+
+    public function test_the_office_still_reaches_everything(): void
+    {
+        $this->actingAsRole(Role::Segreteria);
+
+        $this->getJson('/api/students')->assertOk()->assertJsonCount(Student::count(), 'data');
+        $this->getJson('/api/enrollments')->assertOk()->assertJsonCount(3, 'data');
+    }
+}

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Models\Enrollment;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -28,14 +29,18 @@ class EnrollmentPermissionsTest extends TestCase
         $this->assertModelExists($enrollment);
     }
 
-    public function test_insegnante_cannot_reach_enrollments_yet(): void
+    public function test_insegnante_reads_their_enrollments_but_never_writes(): void
     {
         $enrollment = Enrollment::factory()->create();
-        $this->actingAsRole(Role::Insegnante);
+        $this->actingAs(User::factory()->create([
+            'role' => Role::Insegnante,
+            'teacher_id' => $enrollment->teacher_id,
+        ]));
 
-        $this->getJson('/api/enrollments')->assertForbidden();
-        $this->getJson("/api/enrollments/{$enrollment->id}")->assertForbidden();
+        $this->getJson('/api/enrollments')->assertOk();
+        $this->getJson("/api/enrollments/{$enrollment->id}")->assertOk();
         $this->postJson('/api/enrollments', [])->assertForbidden();
+        $this->putJson("/api/enrollments/{$enrollment->id}", [])->assertForbidden();
         $this->deleteJson("/api/enrollments/{$enrollment->id}")->assertForbidden();
     }
 }

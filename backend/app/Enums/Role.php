@@ -42,9 +42,12 @@ enum Role: string
                 'enrollments.view', 'enrollments.create', 'enrollments.update',
                 'instruments.view', 'instruments.create', 'instruments.update',
             ],
-            // Until the API scopes a teacher's records to their own students,
-            // a teacher reaches none
-            self::Insegnante => [],
+            // Read only, and scoped to their own active enrollments and those
+            // students (Enrollment::visibleTo, Student::visibleTo)
+            self::Insegnante => [
+                'students.view',
+                'enrollments.view',
+            ],
         };
     }
 }
