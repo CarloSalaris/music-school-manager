@@ -72,6 +72,9 @@
               "
             />
           </template>
+          <template v-else-if="column.format" #body="{ data }">
+            {{ column.format(data) }}
+          </template>
         </Column>
       </DataTable>
     </template>

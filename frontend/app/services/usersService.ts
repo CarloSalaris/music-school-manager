@@ -2,7 +2,6 @@
  * usersService — service definition for the Users entity (accounts).
  * Admins only: the API answers 403 to everyone else.
  */
-import { roleOptions } from "~/config/roles";
 import type { ServiceInterface } from "~/types/serviceInterface";
 
 const usersService: ServiceInterface = {
@@ -45,7 +44,7 @@ const usersService: ServiceInterface = {
       field: "role",
       label: "Ruolo",
       type: "select",
-      options: roleOptions,
+      lookup: "roles",
     },
   ],
 

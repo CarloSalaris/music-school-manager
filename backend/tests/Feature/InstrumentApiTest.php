@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Models\Instrument;
+use App\Models\Teacher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -70,5 +71,17 @@ class InstrumentApiTest extends TestCase
         $this->deleteJson("/api/instruments/{$instrument->id}")->assertNoContent();
 
         $this->assertModelMissing($instrument);
+    }
+
+    public function test_an_instrument_someone_teaches_is_not_deleted(): void
+    {
+        $instrument = Instrument::factory()->create();
+        Teacher::factory()->create()->instruments()->attach($instrument);
+
+        $this->deleteJson("/api/instruments/{$instrument->id}")
+            ->assertConflict()
+            ->assertExactJson(['error' => 'Impossibile eliminare: l\'elemento è collegato ad altri dati.']);
+
+        $this->assertModelExists($instrument);
     }
 }

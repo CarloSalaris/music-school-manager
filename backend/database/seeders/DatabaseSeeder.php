@@ -22,6 +22,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             StudentSeeder::class,
             InstrumentSeeder::class,
+            TeacherSeeder::class,
         ]);
 
         // Demo accounts have a known password: never in production, where the

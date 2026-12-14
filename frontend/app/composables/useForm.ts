@@ -55,8 +55,6 @@ export const useForm = (service: ServiceInterface) => {
 
       form.value = { ...form.value, ...response.data }; // spread so if API returns partial data, default values are kept
       original.value = cloneDeep(form.value);
-
-      // TODO: dispatch response.lookups to LookupStore when implemented
     } catch (err: unknown) {
       // console.log("fetchForm error:", err);
       error.value =
@@ -161,7 +159,10 @@ export const useForm = (service: ServiceInterface) => {
     } catch (err: unknown) {
       // console.log("fetchDelete error:", err);
       error.value = err;
-      toastError("Errore durante l'eliminazione");
+      // The API explains a refusal (e.g. 409: the record is still in use)
+      toastError(
+        (err as { error?: string })?.error ?? "Errore durante l'eliminazione",
+      );
       return false;
     } finally {
       loading.value = false;

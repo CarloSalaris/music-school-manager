@@ -88,7 +88,7 @@ export const useFiltersStore = defineStore("FiltersStore", {
      * Applies filter values coming from URL query params (e.g. a dashboard
      * link to `/students?attivo=0`) on top of the defaults. Only scalar
      * filters are supported, and a select value must be one of its static
-     * options; anything else is ignored.
+     * options (a lookup select has none); anything else is ignored.
      *
      * @returns the query keys that were consumed (empty → nothing changed)
      */
@@ -102,8 +102,7 @@ export const useFiltersStore = defineStore("FiltersStore", {
           return false;
         return (
           config.type !== "select" ||
-          !config.options ||
-          config.options.some((option) => option.value === raw)
+          (config.options ?? []).some((option) => option.value === raw)
         );
       });
 
