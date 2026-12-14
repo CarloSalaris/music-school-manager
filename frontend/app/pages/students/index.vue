@@ -17,6 +17,7 @@ definePageMeta({
 });
 
 const authStore = useAuthStore();
+const lookupStore = useLookupStore();
 const modal = useModal();
 const modalConfig = {
   title: "$$ allievo",
@@ -24,6 +25,10 @@ const modalConfig = {
   component: markRaw(StudentsForm),
   event: "Students:refreshList",
   size: "lg",
+  // Saved or deleted: the selects that list students load them again
+  onClose: ({ action }) => {
+    if (action) lookupStore.invalidate("students");
+  },
 };
 
 function onAdd() {

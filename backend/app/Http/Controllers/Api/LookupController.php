@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\Instrument;
+use App\Models\Student;
+use App\Models\Teacher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -54,6 +56,22 @@ class LookupController extends Controller
                     'label' => $instrument->nome,
                     // Still listed, so a record that has it shows it, but not offered
                     'disabled' => ! $instrument->attivo,
+                ])
+                ->all()],
+            'students' => [Student::class, fn () => Student::orderBy('cognome')->orderBy('nome')->get()
+                ->map(fn (Student $student) => [
+                    'value' => $student->id,
+                    'label' => "{$student->cognome} {$student->nome}",
+                    'disabled' => ! $student->attivo,
+                ])
+                ->all()],
+            'teachers' => [Teacher::class, fn () => Teacher::with('instruments')->orderBy('cognome')->orderBy('nome')->get()
+                ->map(fn (Teacher $teacher) => [
+                    'value' => $teacher->id,
+                    'label' => "{$teacher->cognome} {$teacher->nome}",
+                    'disabled' => ! $teacher->attivo,
+                    // A form can offer only the teachers of the chosen instrument
+                    'instrument_ids' => $teacher->instrument_ids,
                 ])
                 ->all()],
             // Not secret, and everyone sees their own in their account form

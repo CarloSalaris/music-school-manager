@@ -406,7 +406,14 @@ protected function sortable(): array
 
 - An unknown filter, a wrong operator or a malformed value → 422. An unknown
   sort column → the default sort.
+- A column showing a relation (`format`) sorts by a key mapped to a callback
+  in `sortable()`. `orderByRelated` orders by the related record's columns,
+  as `EnrollmentController` does:
+  `'student' => fn (Builder $query, string $direction) => $this->orderByRelated($query, 'student', ['cognome', 'nome'], $direction)`.
 - `contains` requires every word of the text to match one of the `columns`.
+  To search a relation's columns, write an `apply` with `whereHas` and
+  `$this->whereContains(...)`, as `EnrollmentController`'s `search` does on
+  the student's name.
 - Never pass request input to `orderBy` yourself: go through `applySort`.
 
 ## Lookups — `LookupStore`
@@ -449,6 +456,9 @@ lookupStore.load(["instruments"]);
 - After saving or deleting records of a lookup, invalidate it from that
   entity's page, in the modal's `onClose`:
   `onClose: ({ action }) => action && lookupStore.invalidate("instruments")`.
+- The lookups so far: `students`, `teachers`, `instruments` and `roles`.
+  A `teachers` option also carries `instrument_ids`, so a form can offer only
+  the teachers of the chosen instrument (`EnrollmentsForm`).
 - **A new lookup** is one entry in `LookupController::sources()` (backend):
   the model whose `viewAny` policy guards it (`null` for anyone signed in,
   like `roles`) and a function returning `{ value, label }` rows. An unknown
@@ -715,6 +725,12 @@ refuses it).
 link: it opens the new password and its confirmation in the same form (closing
 it clears them), so an empty password keeps the current one. A new user has
 the two fields right away.
+
+An `insegnante` account is linked to its teacher record through **"Scheda
+insegnante"** (`teacher_id`): the field shows only for that role, switching
+to another role clears it, and a teacher record belongs to one account at
+most. It is hidden on your own account: the API ignores `teacher_id` there,
+so nobody moves their own link.
 
 **Your own account** is the same form: the user's name in the topbar
 (`AppTopbar`) opens `UsersForm` on your own record, in the same `useModal`

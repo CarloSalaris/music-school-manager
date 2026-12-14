@@ -23,6 +23,7 @@ class DatabaseSeeder extends Seeder
             StudentSeeder::class,
             InstrumentSeeder::class,
             TeacherSeeder::class,
+            EnrollmentSeeder::class,
         ]);
 
         // Demo accounts have a known password: never in production, where the

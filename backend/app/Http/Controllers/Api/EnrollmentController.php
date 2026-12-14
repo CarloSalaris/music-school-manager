@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\CrudController;
+use App\Http\Requests\EnrollmentRequest;
+use App\Models\Enrollment;
+use Illuminate\Database\Eloquent\Builder;
+
+class EnrollmentController extends CrudController
+{
+    protected function model(): string
+    {
+        return Enrollment::class;
+    }
+
+    protected function formRequest(): string
+    {
+        return EnrollmentRequest::class;
+    }
+
+    /**
+     * Whole related models, not a few columns: the student and the teacher
+     * append derived values that read other columns and relations
+     */
+    protected function query(): Builder
+    {
+        return Enrollment::query()->with(['student', 'instrument', 'teacher.instruments']);
+    }
+
+    protected function defaultSort(): string
+    {
+        return 'data_inizio';
+    }
+
+    protected function filterable(): array
+    {
+        return [
+            // Virtual field: every word against the student's nome/cognome
+            'search' => [
+                'relative' => 'contains',
+                'apply' => fn (Builder $query, string $value) => $query->whereHas(
+                    'student',
+                    fn (Builder $student) => $this->whereContains($student, ['nome', 'cognome'], $value),
+                ),
+            ],
+            'instrument' => ['columns' => ['instrument_id'], 'relative' => 'equals'],
+            'teacher' => ['columns' => ['teacher_id'], 'relative' => 'equals'],
+            'attivo' => ['columns' => ['attivo'], 'relative' => 'equals'],
+        ];
+    }
+
+    protected function sortable(): array
+    {
+        return [
+            'data_inizio',
+            'attivo',
+            'student' => fn (Builder $query, string $direction) => $this->orderByRelated($query, 'student', ['cognome', 'nome'], $direction),
+            'instrument' => fn (Builder $query, string $direction) => $this->orderByRelated($query, 'instrument', ['nome'], $direction),
+            'teacher' => fn (Builder $query, string $direction) => $this->orderByRelated($query, 'teacher', ['cognome', 'nome'], $direction),
+        ];
+    }
+}

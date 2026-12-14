@@ -72,6 +72,31 @@ stay in a Pinia store for the session.
   form open (a request per modal for data that rarely changes) and a
   time-based expiry (stale exactly when someone has just edited the list).
 
+## Enrollments: an entity, not a pivot
+
+A student learns an instrument with a teacher: that is an `Enrollment`, with
+its own controller, form and list.
+
+- **An entity, not a `student_instrument` pivot.** It carries more than two
+  ids (the teacher, the start date, whether it is still active, notes), and
+  lessons and attendance will hang off it. A pivot would have needed a second
+  pivot for the teacher and a custom screen to edit its extra columns.
+- **Ended, not deleted.** A finished enrollment is deactivated, so the
+  history stays. Only one active enrollment per student and instrument: the
+  form request checks it, because a unique index can't (MySQL has no partial
+  index, and the inactive duplicates must be allowed).
+- **The teacher must teach the instrument.** The form request refuses any
+  other teacher (422); the frontend only narrows the select, using the
+  `instrument_ids` that each `teachers` lookup option carries.
+- **Deletes restricted.** A student, instrument or teacher with enrollments
+  can't be deleted (409, see above): deactivating them keeps the history.
+- **The account points to the teacher, not the other way round.** An
+  `insegnante` account has a `users.teacher_id` (unique, set to null if the
+  teacher record goes). A teacher record exists without an account, and the
+  account is what signs in. Only an admin sets the link, and `UserRequest`
+  drops `teacher_id` when you edit yourself: the link is what will decide
+  which students a teacher sees, so nobody moves their own.
+
 ## Login: session cookie, permissions from one enum
 
 - **Session cookie, not a bearer token.** Sanctum's SPA mode keeps the

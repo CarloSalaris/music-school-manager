@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Models\Teacher;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -93,6 +94,18 @@ class OwnAccountTest extends TestCase
             ->assertJsonValidationErrors(['role' => 'Non puoi cambiare il tuo ruolo.']);
 
         $this->assertSame(Role::Insegnante, $this->user->fresh()->role);
+    }
+
+    public function test_nobody_moves_or_drops_their_own_teacher_record(): void
+    {
+        // The link decides which students a teacher sees
+        [$own, $other] = Teacher::factory()->count(2)->create();
+        $this->user->update(['teacher_id' => $own->id]);
+
+        $this->save(['teacher_id' => $other->id])->assertOk();
+        $this->save(['teacher_id' => null])->assertOk();
+
+        $this->assertSame($own->id, $this->user->fresh()->teacher_id);
     }
 
     public function test_changing_the_email_needs_the_current_password_and_a_free_address(): void

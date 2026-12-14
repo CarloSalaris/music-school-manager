@@ -17,6 +17,7 @@ definePageMeta({
 });
 
 const authStore = useAuthStore();
+const lookupStore = useLookupStore();
 const modal = useModal();
 const modalConfig = {
   title: "$$ insegnante",
@@ -24,6 +25,10 @@ const modalConfig = {
   component: markRaw(TeachersForm),
   event: "Teachers:refreshList",
   size: "lg",
+  // Saved or deleted: the selects that list teachers (and their instruments) load them again
+  onClose: ({ action }) => {
+    if (action) lookupStore.invalidate("teachers");
+  },
 };
 
 function onAdd() {

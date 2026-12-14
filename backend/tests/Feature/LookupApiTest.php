@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Models\Instrument;
+use App\Models\Student;
+use App\Models\Teacher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -30,6 +32,28 @@ class LookupApiTest extends TestCase
                     ['value' => 'segreteria', 'label' => 'Segreteria'],
                     ['value' => 'insegnante', 'label' => 'Insegnante'],
                 ],
+            ]]);
+    }
+
+    public function test_people_are_listed_by_surname_with_the_teachers_instruments(): void
+    {
+        $this->actingAsRole(Role::Admin);
+        $student = Student::factory()->create(['nome' => 'Anna', 'cognome' => 'Verdi', 'attivo' => false]);
+        $teacher = Teacher::factory()->create(['nome' => 'Marco', 'cognome' => 'Neri']);
+        $piano = Instrument::factory()->create();
+        $teacher->instruments()->attach($piano);
+
+        $this->getJson('/api/lookups?'.http_build_query(['names' => ['students', 'teachers']]))
+            ->assertOk()
+            ->assertExactJson(['data' => [
+                'students' => [['value' => $student->id, 'label' => 'Verdi Anna', 'disabled' => true]],
+                // The instruments let a form offer only the teachers of the chosen one
+                'teachers' => [[
+                    'value' => $teacher->id,
+                    'label' => 'Neri Marco',
+                    'disabled' => false,
+                    'instrument_ids' => [$piano->id],
+                ]],
             ]]);
     }
 

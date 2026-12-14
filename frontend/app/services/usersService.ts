@@ -63,6 +63,11 @@ const usersService: ServiceInterface = {
       name: "role",
       default: "insegnante",
     },
+    {
+      // The teacher record of an insegnante account
+      name: "teacher_id",
+      default: null,
+    },
     // Never loaded: empty when editing means "keep the current one"
     { name: "password" },
     { name: "password_confirmation" },

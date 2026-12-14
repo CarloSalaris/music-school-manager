@@ -42,5 +42,9 @@ return [
         'genitore_email' => 'email del genitore',
         'instrument_ids' => 'strumenti',
         'instrument_ids.*' => 'strumento',
+        'student_id' => 'allievo',
+        'instrument_id' => 'strumento',
+        'teacher_id' => 'insegnante',
+        'data_inizio' => 'data di inizio',
     ],
 ];

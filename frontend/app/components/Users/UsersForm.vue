@@ -42,6 +42,27 @@
       </small>
     </FormGroup>
 
+    <!-- Which teacher an insegnante account is: set by an admin, never on yourself -->
+    <FormGroup
+      v-if="showTeacher"
+      label="Scheda insegnante"
+      input-id="users-teacher"
+      :error="errors.teacher_id?.[0]"
+      :dirty="isFieldDirty('teacher_id')"
+    >
+      <Select
+        v-model="form.teacher_id"
+        input-id="users-teacher"
+        aria-label="Scheda insegnante"
+        :options="lookupStore.options('teachers')"
+        option-label="label"
+        option-value="value"
+        placeholder="Nessuna"
+        filter
+        show-clear
+      />
+    </FormGroup>
+
     <!-- A new user gets a password right away; an existing one keeps theirs
          unless asked -->
     <Button
@@ -135,6 +156,25 @@ const isFieldDirty = (field) => modalStore.isFieldDirty(field);
 // The API refuses it too: this only shows it up front
 const editsSelf = computed(
   () => !!form.value.id && form.value.id === authStore.user?.id,
+);
+
+const showTeacher = computed(
+  () => form.value.role === "insegnante" && !editsSelf.value,
+);
+// Loaded only when shown: whoever edits their own account may not list teachers
+watch(
+  showTeacher,
+  (show) => {
+    if (show) lookupStore.load(["teachers"]);
+  },
+  { immediate: true },
+);
+// Only an insegnante account has one (the API refuses it otherwise)
+watch(
+  () => form.value.role,
+  (role) => {
+    if (role !== "insegnante") form.value.teacher_id = null;
+  },
 );
 
 // The password fields of an existing user stay hidden until asked for

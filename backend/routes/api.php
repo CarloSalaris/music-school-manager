@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\EnrollmentController;
 use App\Http\Controllers\Api\InstrumentController;
 use App\Http\Controllers\Api\LookupController;
 use App\Http\Controllers\Api\StudentController;
@@ -20,6 +21,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/students/stats', [StudentController::class, 'stats']);
     Route::apiResource('students', StudentController::class);
     Route::apiResource('teachers', TeacherController::class);
+    Route::apiResource('enrollments', EnrollmentController::class);
     Route::apiResource('instruments', InstrumentController::class);
 
     // Anyone edits their own record here (UserPolicy); the limiter caps the

@@ -31,6 +31,7 @@ enum Role: string
             self::Admin => [
                 'students.view', 'students.create', 'students.update', 'students.delete',
                 'teachers.view', 'teachers.create', 'teachers.update', 'teachers.delete',
+                'enrollments.view', 'enrollments.create', 'enrollments.update', 'enrollments.delete',
                 'instruments.view', 'instruments.create', 'instruments.update', 'instruments.delete',
                 'users.view', 'users.create', 'users.update', 'users.delete',
             ],
@@ -38,10 +39,11 @@ enum Role: string
             self::Segreteria => [
                 'students.view', 'students.create', 'students.update',
                 'teachers.view', 'teachers.create', 'teachers.update',
+                'enrollments.view', 'enrollments.create', 'enrollments.update',
                 'instruments.view', 'instruments.create', 'instruments.update',
             ],
-            // Until a teacher's account is linked to their enrollments, a
-            // teacher can't be scoped to their own students
+            // Until the API scopes a teacher's records to their own students,
+            // a teacher reaches none
             self::Insegnante => [],
         };
     }
