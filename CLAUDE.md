@@ -61,12 +61,12 @@ How to use every frontend building block (service contract, `ListIndex`, `Filter
 - The sidebar closes in the nav-link click (`AppSidebar` → `closeSidebar()`), not in a route watcher: a watcher would leave it open when the link points to the current page (no route change). Verified in the browser, the Drawer navigates and reopens cleanly.
 - The theme store is initialized by a client plugin; Tailwind's `dark:` is bound to `.dark-mode` via `@custom-variant` in `main.css`, not the OS media query.
 
-### Lookup store (planned)
-Centralized Pinia store that caches dropdown/select options, populated from API responses (every list/form response can include a `lookups` object). Until it exists, `select` filters use static `options`.
+### Lookups
+Select options that list records come from `GET /api/lookups?names[]=…` (`LookupController::sources()`, each guarded by its model's `viewAny` policy) and are cached per name in `LookupStore`. Not embedded in list/form responses: a new-record form makes no request. Never hardcode in the frontend a list that the backend owns (roles, instruments…): add a lookup.
 
 ### Authorization (two levels, backend)
 1. Action-level (done): each role's `<resource>.<action>` permissions live in `App\Enums\Role`; an entity policy extends `ResourcePolicy`, and `CrudController` authorizes every action before validating. The frontend gets the permissions from `/api/user` and only hides UI: never copy the role matrix into the frontend.
-2. Record-level (planned, with Teachers): scope `CrudController::query()` by role and override the policy ability that needs the record.
+2. Record-level (planned, with Enrollments, which link a teacher's account to their students): scope `CrudController::query()` by role and override the policy ability that needs the record.
 
 Login is Sanctum's SPA mode (httpOnly session cookie + CSRF), not bearer tokens: never store a token in the frontend. Accounts are created by admins (no sign-up page); everyone edits their own through the same users API (`UserPolicy` allows the own record, and changing the email or password asks for the current password). The demo users have a known password: they are seeded only outside production, and the first real admin comes from `php artisan app:create-admin`. Never mass-assign a `User` from a request other than `UserController`'s.
 
