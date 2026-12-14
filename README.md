@@ -26,7 +26,7 @@ The GIF and screenshots are recorded by a script (`npm run demo` in `frontend/`,
 
 ## Features
 
-Current (`v0.4.0`):
+Current:
 
 - Full CRUD for Students and Instruments (list, create, edit, delete)
 - Paginated, sortable data table
