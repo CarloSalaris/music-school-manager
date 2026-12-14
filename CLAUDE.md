@@ -66,7 +66,7 @@ Select options that list records come from `GET /api/lookups?names[]=…` (`Look
 
 ### Authorization (two levels, backend)
 1. Action-level (done): each role's `<resource>.<action>` permissions live in `App\Enums\Role`; an entity policy extends `ResourcePolicy`, and `CrudController` authorizes every action before validating. The frontend gets the permissions from `/api/user` and only hides UI: never copy the role matrix into the frontend.
-2. Record-level (planned, with Enrollments, which link a teacher's account to their students): scope `CrudController::query()` by role and override the policy ability that needs the record.
+2. Record-level (planned, next): an insegnante account points to its teacher record (`users.teacher_id`, set only by admins), and a teacher reaches the students they have an active enrollment with. Scope `CrudController::query()` (and the lookups) by role and override the policy ability that needs the record.
 
 Login is Sanctum's SPA mode (httpOnly session cookie + CSRF), not bearer tokens: never store a token in the frontend. Accounts are created by admins (no sign-up page); everyone edits their own through the same users API (`UserPolicy` allows the own record, and changing the email or password asks for the current password). The demo users have a known password: they are seeded only outside production, and the first real admin comes from `php artisan app:create-admin`. Never mass-assign a `User` from a request other than `UserController`'s.
 
