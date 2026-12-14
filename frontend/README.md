@@ -406,6 +406,10 @@ protected function sortable(): array
 
 - An unknown filter, a wrong operator or a malformed value → 422. An unknown
   sort column → the default sort.
+- A column showing a relation (`format`) sorts by a key mapped to a callback
+  in `sortable()`. `orderByRelated` orders by the related record's columns,
+  as `EnrollmentController` does:
+  `'student' => fn (Builder $query, string $direction) => $this->orderByRelated($query, 'student', ['cognome', 'nome'], $direction)`.
 - `contains` requires every word of the text to match one of the `columns`.
   To search a relation's columns, write an `apply` with `whereHas` and
   `$this->whereContains(...)`, as `EnrollmentController`'s `search` does on

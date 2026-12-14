@@ -23,16 +23,19 @@ const enrollmentsService: ServiceInterface = {
       {
         label: "Allievo",
         field: "student",
+        sortable: true,
         format: (row: Row) => fullName(row.student),
       },
       {
         label: "Strumento",
         field: "instrument",
+        sortable: true,
         format: (row: Row) => (row.instrument as { nome: string }).nome,
       },
       {
         label: "Insegnante",
         field: "teacher",
+        sortable: true,
         format: (row: Row) => fullName(row.teacher),
       },
       {

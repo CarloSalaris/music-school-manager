@@ -52,6 +52,12 @@ class EnrollmentController extends CrudController
 
     protected function sortable(): array
     {
-        return ['data_inizio', 'attivo'];
+        return [
+            'data_inizio',
+            'attivo',
+            'student' => fn (Builder $query, string $direction) => $this->orderByRelated($query, 'student', ['cognome', 'nome'], $direction),
+            'instrument' => fn (Builder $query, string $direction) => $this->orderByRelated($query, 'instrument', ['nome'], $direction),
+            'teacher' => fn (Builder $query, string $direction) => $this->orderByRelated($query, 'teacher', ['cognome', 'nome'], $direction),
+        ];
     }
 }

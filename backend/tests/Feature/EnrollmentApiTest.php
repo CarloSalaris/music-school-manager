@@ -94,6 +94,33 @@ class EnrollmentApiTest extends TestCase
         ]]))->assertOk()->assertJsonPath('data.*.teacher.cognome', ['Neri']);
     }
 
+    public function test_index_sorts_by_the_names_of_student_instrument_and_teacher(): void
+    {
+        $verdi = Enrollment::factory()->create([
+            'student_id' => $this->student->id,
+            'instrument_id' => $this->piano->id,
+            'teacher_id' => $this->teacher->id,
+        ]);
+        $arpa = Instrument::factory()->create(['nome' => 'Arpa']);
+        $alberti = Teacher::factory()->create(['nome' => 'Bruno', 'cognome' => 'Alberti']);
+        $alberti->instruments()->attach($arpa);
+        $bianchi = Enrollment::factory()->create([
+            'student_id' => Student::factory()->create(['nome' => 'Zoe', 'cognome' => 'Bianchi']),
+            'instrument_id' => $arpa->id,
+            'teacher_id' => $alberti->id,
+        ]);
+
+        $ids = fn (string $sort, string $direction) => $this->getJson('/api/enrollments?'.http_build_query([
+            'sort' => $sort,
+            'direction' => $direction,
+        ]))->assertOk()->json('data.*.id');
+
+        $this->assertSame([$bianchi->id, $verdi->id], $ids('student', 'ASC'));
+        $this->assertSame([$verdi->id, $bianchi->id], $ids('student', 'DESC'));
+        $this->assertSame([$bianchi->id, $verdi->id], $ids('instrument', 'ASC'));
+        $this->assertSame([$verdi->id, $bianchi->id], $ids('teacher', 'DESC'));
+    }
+
     public function test_a_student_with_enrollments_is_not_deleted(): void
     {
         Enrollment::factory()->create(['student_id' => $this->student->id]);

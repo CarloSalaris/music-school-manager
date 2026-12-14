@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers\Concerns;
 
+use Closure;
 use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -36,7 +39,13 @@ trait HandlesListQuery
      */
     abstract protected function filterable(): array;
 
-    /** @return list<string> Columns the list may be sorted by */
+    /**
+     * What the list may be sorted by: column names, or a sort key mapped to a
+     * callback for derived orders (e.g. a relation's columns, see orderByRelated);
+     * the callback receives the query and 'asc' | 'desc'
+     *
+     * @return array<int|string, string|Closure(Builder, string): void>
+     */
     abstract protected function sortable(): array;
 
     protected function applyFilters(Builder $query, Request $request): Builder
@@ -83,13 +92,39 @@ trait HandlesListQuery
     protected function applySort(Builder $query, Request $request, string $defaultField): Builder
     {
         $field = $request->query('sort');
-        if (! in_array($field, $this->sortable(), true)) {
-            $field = $defaultField;
-        }
+        $sortable = $this->sortable();
         $direction = strtoupper((string) $request->query('direction')) === 'DESC' ? 'desc' : 'asc';
 
+        $callback = is_string($field) ? ($sortable[$field] ?? null) : null;
+        if ($callback instanceof Closure) {
+            $callback($query, $direction);
+        } else {
+            $query->orderBy(in_array($field, $sortable, true) ? $field : $defaultField, $direction);
+        }
+
         // Secondary key keeps pagination stable when the sort column has ties
-        return $query->orderBy($field, $direction)->orderBy('id');
+        return $query->orderBy('id');
+    }
+
+    /**
+     * Orders by columns of a belongsTo relation, one subquery per column: a
+     * join would mix the two tables' columns (id, nome…) in the response.
+     *
+     * @param  list<string>  $columns
+     */
+    protected function orderByRelated(Builder $query, string $relation, array $columns, string $direction): void
+    {
+        /** @var BelongsTo<Model, Model> $belongsTo */
+        $belongsTo = $query->getModel()->{$relation}();
+
+        foreach ($columns as $column) {
+            $query->orderBy(
+                $belongsTo->getRelated()->newQuery()
+                    ->select($column)
+                    ->whereColumn($belongsTo->getQualifiedOwnerKeyName(), $belongsTo->getQualifiedForeignKeyName()),
+                $direction,
+            );
+        }
     }
 
     protected function paginatedResponse(Builder $query, Request $request): JsonResponse
