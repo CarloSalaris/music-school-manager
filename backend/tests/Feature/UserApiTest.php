@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Models\Teacher;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -142,6 +143,26 @@ class UserApiTest extends TestCase
             ->assertOk();
 
         $this->assertSame(Role::Admin, $user->fresh()->role);
+    }
+
+    public function test_an_insegnante_account_is_linked_to_one_teacher_record(): void
+    {
+        $teacher = Teacher::factory()->create();
+        $insegnante = [...$this->payload(), 'role' => 'insegnante', 'teacher_id' => $teacher->id];
+
+        $this->postJson('/api/users', $insegnante)
+            ->assertCreated()
+            ->assertJsonPath('data.teacher_id', $teacher->id);
+
+        // One account per teacher record
+        $this->postJson('/api/users', [...$insegnante, 'email' => 'altro@scuola.test'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['teacher_id' => 'Questa scheda insegnante è già collegata a un altro account.']);
+
+        // Only an insegnante account has one
+        $this->postJson('/api/users', [...$insegnante, 'email' => 'terzo@scuola.test', 'role' => 'segreteria'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['teacher_id' => 'Solo un account insegnante ha una scheda insegnante.']);
     }
 
     public function test_destroy_deletes_another_user_but_never_the_signed_in_one(): void

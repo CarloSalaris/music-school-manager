@@ -124,7 +124,7 @@ trait HandlesListQuery
     }
 
     /** Every word of the value must match at least one of the columns. */
-    private function whereContains(Builder $query, array $columns, string $value): void
+    protected function whereContains(Builder $query, array $columns, string $value): void
     {
         $terms = preg_split('/\s+/', trim($value), -1, PREG_SPLIT_NO_EMPTY);
         foreach ($terms as $term) {
