@@ -18,7 +18,7 @@ its form request, the default sort and the filter/sort whitelists.
   such as a report, can reuse it on its own.
 - **`query()` as the single starting point.** Index, show, update and destroy
   all load through it, and so do the responses of create and update. Eager
-  loading goes there (`TeacherController` loads the instruments), and so will
+  loading goes there (`TeacherController` loads the instruments), and so does
   the per-role scope (a teacher sees only their students): written once, it
   covers the list and the single record alike, so a hidden record cannot be
   reached by its id, and every response has the shape `show` gives.
@@ -59,9 +59,12 @@ stay in a Pinia store for the session.
   the list answers: both would have needed a special case. One endpoint
   serves forms and filters the same way, several lookups per request.
 - **Authorized like the records they list.** Each lookup names the model
-  whose `viewAny` policy guards it, so a role sees the instruments as options
-  only if it may see instruments. Role names are not secret and everyone's
-  own account form shows them, so that lookup is open to anyone signed in.
+  whose `viewAny` policy guards it, and a lookup of records a role reaches
+  only in part (students, for a teacher) goes through the same scope as their
+  API, so a select never lists more than the list page would. Names that
+  aren't personal data are open to anyone signed in: the roles (everyone's
+  own account form shows them), the instruments and the teachers (a teacher's
+  read-only forms and filters show them).
 - **The backend owns the lists.** Role labels live in the `Role` enum next to
   the permissions; the frontend copy of them is gone. Inactive records are
   listed but disabled: a teacher who still has a retired instrument shows it,
@@ -118,9 +121,8 @@ its own controller, form and list.
   until the school needs to change roles without a deploy.
 - **One base policy.** `ResourcePolicy` maps the five CRUD abilities to the
   permissions of one resource; an entity policy names its resource and
-  overrides an ability only when a record needs its own check. Record-level
-  rules (a teacher sees only their students) go in the policy and in
-  `CrudController::query()`, so the list and the single record agree.
+  overrides an ability only when a record needs its own check. Which records
+  a role reaches is not a policy question: see the next section.
 - **Authorize before validating.** Every `CrudController` action checks the
   policy first: a role without access gets a 403, never validation errors
   that describe the form.
@@ -154,6 +156,29 @@ its own controller, form and list.
   `CrudController` updates is not the user the session holds, so
   `UserController::update` reloads that one after a change; without it the
   owner is signed out by their own save.
+
+## Record-level access: a teacher reaches their own students
+
+The permissions say what a role may do; record-level access says to which
+records. An insegnante reads (never writes) their own active enrollments and
+the students of those enrollments, with the parents' contacts.
+
+- **One rule, as model scopes.** `Enrollment::visibleTo($user)` holds the
+  rule, and `Student::visibleTo` follows it through the enrollments. The
+  controllers' `query()` applies it, so the list, the single record, the
+  dashboard counts and the students lookup all agree, and no endpoint can
+  forget it. Rejected: checking ownership in the policy's `view`, which
+  guards one record but not a list or a count.
+- **Missing, not forbidden.** Another teacher's student answers 404, like a
+  record that doesn't exist: a 403 would confirm that the id is real.
+- **Active enrollments only.** When an enrollment ends, the teacher loses
+  that student and their contacts: they need them to teach, not afterwards.
+  An account not linked to a teacher record yet reaches nothing.
+- **Read only, with the same screens.** The insegnante gets `.view`
+  permissions only, and the frontend opens the same form in a read-only
+  modal (a disabled `<fieldset>`, no footer) instead of a second set of
+  detail screens. The cost: the form looks dimmed, and a phone number or an
+  email is a field, not a link to call or write.
 
 ## Planned sections
 

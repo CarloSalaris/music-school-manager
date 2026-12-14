@@ -17,6 +17,8 @@ interface ModalConfig {
   confirmText?: string;
   showDelete?: boolean | ((form: Record<string, unknown>) => boolean);
   showFooter?: boolean;
+  /** Shows the record without letting it change: no footer, inputs disabled */
+  readonly?: boolean;
   size?: "sm" | "md" | "lg" | "xl";
   onClose?: (data: ModalCloseData) => void;
 }
@@ -38,14 +40,18 @@ export const useModal = () => {
     const modalConfig = {
       component: config.component,
       id: config.id ?? null,
-      title: config.title.replace("$$", config.id ? "Modifica" : "Aggiungi"),
+      title: config.title.replace(
+        "$$",
+        config.readonly ? "Dettagli" : config.id ? "Modifica" : "Aggiungi",
+      ),
       event: config.event,
       fields: config.fields ?? {},
       prefill: config.prefill ?? {},
       submitOptions: config.submitOptions ?? {},
       confirmText: config.confirmText ?? "Conferma",
       showDelete: config.showDelete ?? false,
-      showFooter: config.showFooter ?? true,
+      showFooter: !config.readonly && (config.showFooter ?? true),
+      readonly: config.readonly ?? false,
       size: config.size ?? "md",
       onClose: config.onClose,
     };
@@ -70,6 +76,7 @@ export const useModal = () => {
     modalStore.loading = formInstance.loading.value;
     modalStore.error = formInstance.error.value;
     modalStore.isDirty = formInstance.isDirty;
+    modalStore.readonly = modalConfig.readonly;
 
     // Every close started by the user (header X, Escape) goes through here,
     // so unsaved changes are never dropped without asking

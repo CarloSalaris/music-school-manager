@@ -21,6 +21,12 @@ class StudentController extends CrudController
         return StudentRequest::class;
     }
 
+    /** A record the user may not reach is missing for them (404), in the list, the stats and by id */
+    protected function query(): Builder
+    {
+        return Student::query()->visibleTo(request()->user());
+    }
+
     protected function defaultSort(): string
     {
         return 'cognome';

@@ -57,21 +57,19 @@ class LookupApiTest extends TestCase
             ]]);
     }
 
-    public function test_a_lookup_needs_the_permission_to_view_its_records(): void
+    public function test_names_and_roles_are_readable_by_every_role(): void
     {
-        // Insegnante may not view instruments
+        // A teacher's read-only forms and filters show instruments and teachers,
+        // and everyone's own account form shows their role
         $this->actingAsRole(Role::Insegnante);
+        Instrument::factory()->create();
+        Teacher::factory()->create();
 
-        $this->getJson('/api/lookups?names[]=instruments')->assertForbidden();
-        $this->getJson('/api/lookups?names[]=roles&names[]=instruments')->assertForbidden();
-    }
-
-    public function test_roles_are_readable_by_every_role(): void
-    {
-        // Everyone's own account form shows their role
-        $this->actingAsRole(Role::Insegnante);
-
-        $this->getJson('/api/lookups?names[]=roles')->assertOk()->assertJsonCount(3, 'data.roles');
+        $this->getJson('/api/lookups?names[]=roles&names[]=instruments&names[]=teachers')
+            ->assertOk()
+            ->assertJsonCount(3, 'data.roles')
+            ->assertJsonCount(1, 'data.instruments')
+            ->assertJsonCount(1, 'data.teachers');
     }
 
     public function test_an_unknown_lookup_is_rejected(): void

@@ -24,6 +24,8 @@ const enrollmentsService: ServiceInterface = {
         label: "Allievo",
         field: "student",
         sortable: true,
+        // Opens the student (with the parents' contacts) over the list
+        link: true,
         format: (row: Row) => fullName(row.student),
       },
       {
@@ -76,11 +78,15 @@ const enrollmentsService: ServiceInterface = {
       label: "Insegnante",
       type: "select",
       lookup: "teachers",
+      // An insegnante sees only their own
+      excludedRoles: ["insegnante"],
     },
     {
       field: "attivo",
       label: "Stato",
       type: "select",
+      // An insegnante sees only active ones
+      excludedRoles: ["insegnante"],
       options: [
         {
           label: "Attive",

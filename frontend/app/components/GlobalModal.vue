@@ -1,8 +1,11 @@
 <template>
   <div class="p-2">
     <form ref="formEl" @submit.prevent="onConfirm">
-      <!-- Inner form component, loaded dynamically -->
-      <component :is="resolvedComponent" />
+      <!-- Inner form component, loaded dynamically. A disabled fieldset
+           disables every native input inside it, for read-only modals -->
+      <fieldset :disabled="modalConfig.readonly" class="min-w-0">
+        <component :is="resolvedComponent" />
+      </fieldset>
 
       <!-- Footer with actions -->
       <div
@@ -48,6 +51,7 @@ type DialogRef = {
       modalConfig: {
         component: string | object;
         showFooter: boolean;
+        readonly: boolean;
         confirmText: string;
         showDelete: boolean | ((form: ModalForm) => boolean);
         submitOptions?: Record<string, unknown>;
@@ -133,7 +137,8 @@ const formEl = ref<HTMLFormElement>();
 onMounted(() => {
   useListen("GlobalModal:close", onCloseRequest);
   // PrimeVue's Dialog focuses the [autofocus] element once its open
-  // transition ends: mark the form's first field
+  // transition ends: mark the form's first field (none to edit when read-only)
+  if (modalConfig.readonly) return;
   formEl.value
     ?.querySelector(
       "input:not([type=hidden]):not(:disabled), textarea, select, [role=combobox]",

@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Models\Enrollment;
 use App\Models\Student;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -28,14 +30,18 @@ class StudentPermissionsTest extends TestCase
         $this->assertModelExists($student);
     }
 
-    public function test_insegnante_cannot_reach_students_yet(): void
+    public function test_insegnante_reads_their_students_but_never_writes(): void
     {
-        $student = Student::factory()->create();
-        $this->actingAsRole(Role::Insegnante);
+        $enrollment = Enrollment::factory()->create();
+        $student = $enrollment->student;
+        $this->actingAs(User::factory()->create([
+            'role' => Role::Insegnante,
+            'teacher_id' => $enrollment->teacher_id,
+        ]));
 
-        $this->getJson('/api/students')->assertForbidden();
-        $this->getJson('/api/students/stats')->assertForbidden();
-        $this->getJson("/api/students/{$student->id}")->assertForbidden();
+        $this->getJson('/api/students')->assertOk();
+        $this->getJson('/api/students/stats')->assertOk();
+        $this->getJson("/api/students/{$student->id}")->assertOk();
         $this->postJson('/api/students', $this->payload())->assertForbidden();
         $this->putJson("/api/students/{$student->id}", $this->payload())->assertForbidden();
         $this->deleteJson("/api/students/{$student->id}")->assertForbidden();

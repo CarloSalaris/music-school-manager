@@ -17,6 +17,7 @@
         option-value="value"
         option-disabled="disabled"
         placeholder="Scegli l'allievo"
+        :disabled="modalStore.readonly"
         filter
         fluid
       />
@@ -39,6 +40,7 @@
           option-value="value"
           option-disabled="disabled"
           placeholder="Scegli lo strumento"
+          :disabled="modalStore.readonly"
           fluid
         />
       </FormGroup>
@@ -60,7 +62,7 @@
           :placeholder="
             form.instrument_id ? 'Scegli l\'insegnante' : 'Prima lo strumento'
           "
-          :disabled="!form.instrument_id"
+          :disabled="modalStore.readonly || !form.instrument_id"
           empty-message="Nessun insegnante per questo strumento"
           fluid
         />

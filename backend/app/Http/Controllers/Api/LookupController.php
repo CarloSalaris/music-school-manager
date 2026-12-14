@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Instrument;
 use App\Models\Student;
 use App\Models\Teacher;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -23,7 +24,7 @@ class LookupController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $sources = $this->sources();
+        $sources = $this->sources($request->user());
 
         $names = $request->validate([
             'names' => 'required|array',
@@ -43,14 +44,17 @@ class LookupController extends Controller
     }
 
     /**
-     * name => [model whose viewAny policy guards the lookup (null: anyone signed in), options]
+     * name => [model whose viewAny policy guards the lookup (null: anyone signed in), options].
+     * Options listing records the user may reach only in part go through the same scope as their API.
      *
      * @return array<string, array{class-string|null, callable(): list<array<string, mixed>>}>
      */
-    private function sources(): array
+    private function sources(User $user): array
     {
         return [
-            'instruments' => [Instrument::class, fn () => Instrument::orderBy('nome')->get()
+            // What the school teaches and who teaches it: names, not personal data,
+            // and a teacher's read-only forms and filters show them
+            'instruments' => [null, fn () => Instrument::orderBy('nome')->get()
                 ->map(fn (Instrument $instrument) => [
                     'value' => $instrument->id,
                     'label' => $instrument->nome,
@@ -58,14 +62,15 @@ class LookupController extends Controller
                     'disabled' => ! $instrument->attivo,
                 ])
                 ->all()],
-            'students' => [Student::class, fn () => Student::orderBy('cognome')->orderBy('nome')->get()
+            'students' => [Student::class, fn () => Student::visibleTo($user)->orderBy('cognome')->orderBy('nome')->get()
                 ->map(fn (Student $student) => [
                     'value' => $student->id,
                     'label' => "{$student->cognome} {$student->nome}",
                     'disabled' => ! $student->attivo,
                 ])
                 ->all()],
-            'teachers' => [Teacher::class, fn () => Teacher::with('instruments')->orderBy('cognome')->orderBy('nome')->get()
+            // Open like 'instruments': names only, no contacts
+            'teachers' => [null, fn () => Teacher::with('instruments')->orderBy('cognome')->orderBy('nome')->get()
                 ->map(fn (Teacher $teacher) => [
                     'value' => $teacher->id,
                     'label' => "{$teacher->cognome} {$teacher->nome}",
