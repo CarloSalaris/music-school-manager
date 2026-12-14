@@ -17,10 +17,21 @@ its form request, the default sort and the filter/sort whitelists.
   The list logic stays a trait (`HandlesListQuery`) because a non-CRUD list,
   such as a report, can reuse it on its own.
 - **`query()` as the single starting point.** Index, show, update and destroy
-  all load through it. Eager loading goes there when relations arrive, and so
-  will the per-role scope (a teacher sees only their students): written once,
-  it covers the list and the single record alike, so a hidden record cannot be
-  reached by its id.
+  all load through it, and so do the responses of create and update. Eager
+  loading goes there (`TeacherController` loads the instruments), and so will
+  the per-role scope (a teacher sees only their students): written once, it
+  covers the list and the single record alike, so a hidden record cannot be
+  reached by its id, and every response has the shape `show` gives.
+- **Relations saved through one hook.** Create and update write through
+  `save()`, in a transaction. A many-to-many arrives as an array of ids
+  (`instrument_ids`) and the controller syncs it there, so a failed sync
+  leaves no half-saved record. Rejected: a nested endpoint per relation
+  (`/teachers/{id}/instruments`), two requests and two error paths for one
+  form.
+- **The database guards references.** A pivot row cascades with its owner
+  but restricts the record it points at: an instrument someone teaches can't
+  be deleted (deactivate it instead). `destroy` turns that refusal into a 409
+  with an Italian message instead of a 500, for every entity at once.
 - **One form request per entity.** The form always sends the whole record, so
   create and update share their rules; a `unique` rule ignores the current
   record through the route parameter. No `authorize()`: authorization belongs
@@ -35,6 +46,31 @@ its form request, the default sort and the filter/sort whitelists.
 - **Strict models outside production.** A validated field missing from
   `$fillable`, a lazy-loaded relation or an unselected column throws during
   development instead of failing silently.
+
+## Lookups: one endpoint, cached per name
+
+The choices of a select that lists records (the instruments a teacher
+teaches, the roles of an account) come from `GET /lookups?names[]=…` and
+stay in a Pinia store for the session.
+
+- **A dedicated endpoint, not lookups inside every response.** The first
+  plan had list and form responses carry a `lookups` object. But the form of
+  a new record makes no request at all, and a filter needs its options before
+  the list answers: both would have needed a special case. One endpoint
+  serves forms and filters the same way, several lookups per request.
+- **Authorized like the records they list.** Each lookup names the model
+  whose `viewAny` policy guards it, so a role sees the instruments as options
+  only if it may see instruments. Role names are not secret and everyone's
+  own account form shows them, so that lookup is open to anyone signed in.
+- **The backend owns the lists.** Role labels live in the `Role` enum next to
+  the permissions; the frontend copy of them is gone. Inactive records are
+  listed but disabled: a teacher who still has a retired instrument shows it,
+  nobody can pick it again.
+- **Cached, invalidated by whoever changes the records.** Saving an
+  instrument invalidates the `instruments` lookup; sign-out clears them all,
+  since the next user may be allowed fewer. Rejected: refetching on every
+  form open (a request per modal for data that rarely changes) and a
+  time-based expiry (stale exactly when someone has just edited the list).
 
 ## Login: session cookie, permissions from one enum
 

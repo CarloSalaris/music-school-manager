@@ -28,7 +28,7 @@ The GIF and screenshots are recorded by a script (`npm run demo` in `frontend/`,
 
 Current:
 
-- Full CRUD for Students and Instruments (list, create, edit, delete)
+- Full CRUD for Students, Teachers (with the instruments they teach) and Instruments (list, create, edit, delete)
 - Paginated, sortable data table
 - List filters (always visible + collapsible advanced panel: text, select, date range), declared per entity and whitelisted on the backend
 - Dashboard with live student stats; its counters deep-link to the pre-filtered list
@@ -40,15 +40,16 @@ Current:
 - Server-side validation via Laravel Form Requests, errors shown under each form field
 - Login with roles (admin, segreteria, insegnante): Sanctum session cookie, permissions enforced by policies, the UI hides what a role can't use
 - User management for admins (accounts, roles), everyone editing their own account (name, email, password), and a command to create the first admin
-- Feature tests (PHPUnit) for the students and instruments APIs, the list filters, login and permissions
+- Lookups: select options (instruments, roles) served by one API endpoint, authorized per lookup and cached in a Pinia store
+- Feature tests (PHPUnit) for the entity APIs, the lookups, the list filters, login and permissions
 - CI on GitHub Actions: backend tests and Pint, frontend typecheck and ESLint on every push
 - Custom PrimeVue theme with a persisted dark mode
 
 Roadmap:
 
 - Record-level access (a teacher sees only their own students)
-- Teachers, Lessons, Enrollments, Attendance, Recitals
-- Lookups, quick filters (button groups) and saved filter presets
+- Enrollments, Lessons, Attendance, Recitals
+- Quick filters (button groups) and saved filter presets
 - Frontend tests (Vitest for composables)
 
 ## Prerequisites
@@ -98,11 +99,11 @@ Open the project folder — Docker, backend, and frontend start automatically vi
 
 The seed creates one development user per role, all with password `password`:
 
-| Email                    | Role       | Can                                                     |
-| ------------------------ | ---------- | ------------------------------------------------------- |
-| `admin@scuola.test`      | admin      | everything                                              |
-| `segreteria@scuola.test` | segreteria | view, add and edit students and instruments (no delete) |
-| `insegnante@scuola.test` | insegnante | dashboard only, until teachers are implemented          |
+| Email                    | Role       | Can                                                               |
+| ------------------------ | ---------- | ----------------------------------------------------------------- |
+| `admin@scuola.test`      | admin      | everything                                                        |
+| `segreteria@scuola.test` | segreteria | view, add and edit students, teachers and instruments (no delete) |
+| `insegnante@scuola.test` | insegnante | dashboard only, until enrollments link teachers to their students |
 
 Accounts are created by an admin on the **Utenti** page. These demo users are
 never seeded in production: create the first admin of a real installation

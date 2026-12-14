@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\HandlesListQuery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -20,6 +22,9 @@ use Illuminate\Support\Facades\Gate;
 abstract class CrudController extends Controller
 {
     use HandlesListQuery;
+
+    /** SQLSTATE of a foreign key (or unique) violation, in MySQL and SQLite alike */
+    private const INTEGRITY_CONSTRAINT_VIOLATION = '23000';
 
     /** @return class-string<Model> */
     abstract protected function model(): string;
@@ -62,10 +67,13 @@ abstract class CrudController extends Controller
     {
         Gate::authorize('create', $this->model());
 
-        $record = $this->query()->create($this->validated());
+        $data = $this->validated();
+        $record = new ($this->model());
+        DB::transaction(fn () => $this->save($record, $data));
 
-        // refresh(): the response carries the columns' DB defaults too
-        return response()->json(['data' => $record->refresh()], 201);
+        // Reloaded through query(): the response is what show() returns, with
+        // the columns' DB defaults and the eager-loaded relations
+        return response()->json(['data' => $this->find($record->getKey())], 201);
     }
 
     public function update(string $id): JsonResponse
@@ -73,22 +81,44 @@ abstract class CrudController extends Controller
         $record = $this->find($id);
         Gate::authorize('update', $record);
 
-        $record->update($this->validated());
+        $data = $this->validated();
+        DB::transaction(fn () => $this->save($record, $data));
 
-        return response()->json(['data' => $record->refresh()]);
+        return response()->json(['data' => $this->find($id)]);
     }
 
-    public function destroy(string $id): Response
+    public function destroy(string $id): JsonResponse|Response
     {
         $record = $this->find($id);
         Gate::authorize('delete', $record);
 
-        $record->delete();
+        try {
+            $record->delete();
+        } catch (QueryException $e) {
+            // A foreign key still points at the record (e.g. an instrument
+            // that teachers teach): refused by the database, explained here
+            if ($e->getCode() !== self::INTEGRITY_CONSTRAINT_VIOLATION) {
+                throw $e;
+            }
+
+            return response()->json([
+                'error' => 'Impossibile eliminare: l\'elemento è collegato ad altri dati.',
+            ], 409);
+        }
 
         return response()->noContent();
     }
 
-    protected function find(string $id): Model
+    /**
+     * Writes the validated data, inside a transaction. Override it to save
+     * relations too (e.g. sync a many-to-many from an array of ids).
+     */
+    protected function save(Model $record, array $data): void
+    {
+        $record->fill($data)->save();
+    }
+
+    protected function find(int|string $id): Model
     {
         return $this->query()->findOrFail($id);
     }

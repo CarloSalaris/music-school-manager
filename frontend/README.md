@@ -17,6 +17,7 @@ wire it, and the rules that keep it working. For setup see the
 - [The service contract](#the-service-contract)
 - [List page — `ListIndex`](#list-page--listindex)
 - [Filters](#filters)
+- [Lookups — `LookupStore`](#lookups--lookupstore)
 - [Modal CRUD — `useModal` and the form component](#modal-crud--usemodal-and-the-form-component)
 - [`useForm`](#useform)
 - [Event bus](#event-bus)
@@ -50,20 +51,20 @@ Start MySQL (Docker) and `php artisan serve` first. Changes to
 
 ## Where things live
 
-| Path                             | What                                                          |
-| -------------------------------- | ------------------------------------------------------------- |
-| `app/types/serviceInterface.ts`  | The service contract and every list/filter/field type         |
-| `app/services/xxxService.ts`     | One service per entity, implementing `ServiceInterface`       |
-| `app/composables/`               | `useList`, `useForm`, `useModal`, `useFilters`, events, toast |
-| `app/stores/`                    | Pinia stores: `filters`, `modal`, `auth`, `theme`, `ui`       |
-| `app/components/List/`           | `ListIndex` — generic list page                               |
-| `app/components/Filters/`        | `Filters` shell, `FiltersField`, one `FiltersXxx` per entity  |
-| `app/components/Form/`           | `FormGroup` — label + input + validation message              |
-| `app/components/GlobalModal.vue` | The modal that hosts every entity form                        |
-| `app/components/Xxx/`            | Entity components, e.g. `Students/StudentsForm.vue`           |
-| `app/config/navigation.ts`       | Sidebar entries                                               |
-| `app/middleware/auth.global.ts`  | Sends guests to `/login`, checks each page's `permission`     |
-| `app/utils/`                     | `$fetchApi`, date helpers                                     |
+| Path                             | What                                                              |
+| -------------------------------- | ----------------------------------------------------------------- |
+| `app/types/serviceInterface.ts`  | The service contract and every list/filter/field type             |
+| `app/services/xxxService.ts`     | One service per entity, implementing `ServiceInterface`           |
+| `app/composables/`               | `useList`, `useForm`, `useModal`, `useFilters`, events, toast     |
+| `app/stores/`                    | Pinia stores: `filters`, `modal`, `lookup`, `auth`, `theme`, `ui` |
+| `app/components/List/`           | `ListIndex` — generic list page                                   |
+| `app/components/Filters/`        | `Filters` shell, `FiltersField`, one `FiltersXxx` per entity      |
+| `app/components/Form/`           | `FormGroup` — label + input + validation message                  |
+| `app/components/GlobalModal.vue` | The modal that hosts every entity form                            |
+| `app/components/Xxx/`            | Entity components, e.g. `Students/StudentsForm.vue`               |
+| `app/config/navigation.ts`       | Sidebar entries                                                   |
+| `app/middleware/auth.global.ts`  | Sends guests to `/login`, checks each page's `permission`         |
+| `app/utils/`                     | `$fetchApi`, date helpers                                         |
 
 A component's file name starts with its folder name (`Filters/FiltersStudents.vue`,
 not `Filters/Students.vue`) so auto-imported names stay unique. Never name a
@@ -87,6 +88,11 @@ files, and see the section linked in each step for the details.
    actions. It declares only `model()`, `formRequest()`, `defaultSort()` and
    the `filterable()` / `sortable()` whitelists (see [Server side](#server-side)).
    Every action starts from `query()`: override it to eager load relations.
+   Create and update write through `save()`, inside a transaction: override it
+   to save relations too, as `TeacherController` syncs a many-to-many from
+   `instrument_ids`. Their response is reloaded through `query()`, so it has
+   the same shape as `show`. A delete the database refuses (a foreign key
+   still points at the record) answers 409 with an Italian `error`.
 4. Permissions (see [Login and permissions](#login-and-permissions)): give
    the roles `teachers.view` / `.create` / `.update` / `.delete` in
    `App\Enums\Role::permissions()`, and add a `TeacherPolicy extends ResourcePolicy`
@@ -183,9 +189,11 @@ const teachersService: ServiceInterface = {
 export default teachersService;
 ```
 
-- **Columns** — `{ label, field, sortable?, formatter?, align?, headerClass?, bodyClass? }`.
+- **Columns** — `{ label, field, sortable?, formatter?, format?, align?, headerClass?, bodyClass? }`.
   `align` (`"center"` | `"right"`) aligns header and cells together;
-  `formatter: "boolean"` renders a check/cross icon. Columns are declared only
+  `formatter: "boolean"` renders a check/cross icon; `format: (row) => string`
+  computes the cell's text, e.g. the names of a relation
+  (`row.instruments.map((i) => i.nome).join(", ")`). Columns are declared only
   here, never in the page.
 - **Fields** — the form's shape. A field without `default` starts as `""`.
   `ignore: true` excludes it from dirty tracking (use it for `id` and
@@ -279,9 +287,11 @@ filtersConfig: (_user) => [
 | `type`      | Widget                         | Operator (`relative`) | Value                                          |
 | ----------- | ------------------------------ | --------------------- | ---------------------------------------------- |
 | `text`      | search input, debounced 400 ms | `contains`            | `string`                                       |
-| `select`    | `Select` with "Tutti" + clear  | `equals`              | one of `options[].value`                       |
+| `select`    | `Select` with "Tutti" + clear  | `equals`              | one of `options[].value`, or of a `lookup`     |
 | `dateRange` | two `DatePicker`s              | `between`             | `["YYYY-MM-DD" \| null, "YYYY-MM-DD" \| null]` |
 
+A `select` that lists records takes `lookup: "instruments"` instead of
+`options`: `FiltersField` loads it through the [LookupStore](#lookups--lookupstore).
 Other options (`default`, `defaultRelative`, `excludedRoles`, `applyWhen`) are
 documented on `FilterConfig` in [`serviceInterface.ts`](app/types/serviceInterface.ts).
 A filter is sent only when it has a value (a non-empty scalar, or a range with
@@ -339,7 +349,8 @@ The value must keep the shape of the filter's `type` (see the table above).
   defaults, like page and sort. A list never inherits a previous visit's filters.
 - `/teachers?attivo=0` opens the list pre-filtered on top of the defaults.
   Only `text` and `select` filters can be set this way, and a `select` value
-  must be one of its `options`; other params are ignored. The consumed params
+  must be one of its static `options` (a `lookup` select can't); other params
+  are ignored. The consumed params
   are removed from the URL.
 
 ```vue
@@ -397,6 +408,51 @@ protected function sortable(): array
   sort column → the default sort.
 - `contains` requires every word of the text to match one of the `columns`.
 - Never pass request input to `orderBy` yourself: go through `applySort`.
+
+## Lookups — `LookupStore`
+
+The choices of a select that lists records (instruments, roles, …) come from
+`GET /lookups?names[]=instruments&names[]=roles`, which answers
+`{ data: { instruments: [{ value, label, disabled? }], roles: [...] } }`.
+`useLookupStore()` keeps them for the session:
+
+| Member             | Description                                                                       |
+| ------------------ | --------------------------------------------------------------------------------- |
+| `load(names)`      | Fetches the names not loaded yet, in one request; callers asking at once share it |
+| `options(name)`    | The loaded choices, `[]` until they arrive                                        |
+| `invalidate(name)` | Drops one: the next `load` fetches it again                                       |
+| `clear()`          | Drops all; the auth store calls it on sign-out                                    |
+
+In a form component, load what the form needs and bind the options:
+
+```vue
+<MultiSelect
+  v-model="form.instrument_ids"
+  input-id="teachers-instrument-ids"
+  :options="lookupStore.options('instruments')"
+  option-label="label"
+  option-value="value"
+  option-disabled="disabled"
+  display="chip"
+/>
+
+<script setup>
+const lookupStore = useLookupStore();
+lookupStore.load(["instruments"]);
+</script>
+```
+
+- `disabled: true` marks an inactive record: still listed, so a record that
+  has it shows it, but `option-disabled` keeps it from being picked again.
+  Filters ignore it, so a list can still be filtered by an inactive one.
+- A filter uses `lookup: "<name>"` instead of `options` (see [Filters](#filters)).
+- After saving or deleting records of a lookup, invalidate it from that
+  entity's page, in the modal's `onClose`:
+  `onClose: ({ action }) => action && lookupStore.invalidate("instruments")`.
+- **A new lookup** is one entry in `LookupController::sources()` (backend):
+  the model whose `viewAny` policy guards it (`null` for anyone signed in,
+  like `roles`) and a function returning `{ value, label }` rows. An unknown
+  name is a 422, a lookup the role may not see a 403.
 
 ## Modal CRUD — `useModal` and the form component
 
@@ -547,7 +603,7 @@ pages rarely call it directly. It returns:
 | `getInitForm(base?)`                     | Empty form from `service.fields`, overridden by `base`                                                                                                   |
 | `fetchForm(id?)`                         | `GET {endpointApi}/{id}`; no id → empty form                                                                                                             |
 | `submitForm(options?, form?)`            | `PUT {endpointApi}/{id}` when the form has an `id`, else `POST {endpointApi}`; returns the saved record or `false`                                       |
-| `fetchDelete(id, { askConfirm = true })` | `DELETE {endpointApi}/{id}`; returns `true`/`false`                                                                                                      |
+| `fetchDelete(id, { askConfirm = true })` | `DELETE {endpointApi}/{id}`; returns `true`/`false`; a refusal shows the API's `error` (e.g. a 409: the record is in use)                                |
 | `isDirty(field?)`, `formIsDirty`         | Unsaved changes, on declared non-ignored fields only. Deep comparison (objects, arrays, dates); `null`, `undefined` and `""` count as equal at any depth |
 | `resetDirty()`                           | Takes the current values as the new snapshot                                                                                                             |
 | `onFormLeave()`                          | Asks to confirm when dirty; `true` if it's safe to leave                                                                                                 |
@@ -669,8 +725,9 @@ shown only then); an admin editing someone else never sees it. After a save,
 `AppTopbar` reloads the user (`authStore.fetchUser()`) so the name shown
 follows.
 
-The role select reads `app/config/roles.ts`: names and labels only, kept in
-step with the backend's `Role` enum until the LookupStore replaces it.
+The role select and filter read the `roles` lookup: names and labels come
+from the backend's `Role` enum (`label()`), readable by every role since
+everyone's own form shows their role.
 
 **Development users**, one per role, all with password `password`:
 `admin@scuola.test`, `segreteria@scuola.test`, `insegnante@scuola.test`
@@ -732,7 +789,6 @@ them until they are implemented, and move them out of this list when they are:
 
 - `FieldConfig.fields` (nested fields) and `FieldConfig.allowPrefill`
   (prefill from query params);
-- `FilterConfig.lookup` and the LookupStore (`select` filters use static `options`);
 - quick filters, saved filter presets, row actions, multi-actions, export —
   see the TODO in `serviceInterface.ts`;
 - `ModalStore.formOptions` and `ModalStore.extra`.

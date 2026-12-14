@@ -17,6 +17,7 @@ definePageMeta({
 });
 
 const authStore = useAuthStore();
+const lookupStore = useLookupStore();
 const modal = useModal();
 const modalConfig = {
   title: "$$ strumento",
@@ -24,6 +25,10 @@ const modalConfig = {
   component: markRaw(InstrumentsForm),
   event: "Instruments:refreshList",
   size: "sm",
+  // Saved or deleted: the selects that list instruments load them again
+  onClose: ({ action }) => {
+    if (action) lookupStore.invalidate("instruments");
+  },
 };
 
 function onAdd() {

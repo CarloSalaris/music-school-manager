@@ -33,6 +33,7 @@ class AuthTest extends TestCase
             ->assertJsonPath('data.role', 'segreteria')
             ->assertJsonPath('data.permissions', [
                 'students.view', 'students.create', 'students.update',
+                'teachers.view', 'teachers.create', 'teachers.update',
                 'instruments.view', 'instruments.create', 'instruments.update',
             ])
             ->assertJsonMissingPath('data.password');

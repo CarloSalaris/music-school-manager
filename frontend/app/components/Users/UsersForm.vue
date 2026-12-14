@@ -32,7 +32,7 @@
         v-model="form.role"
         input-id="users-role"
         aria-label="Ruolo"
-        :options="roleOptions"
+        :options="lookupStore.options('roles')"
         option-label="label"
         option-value="value"
         :disabled="editsSelf"
@@ -117,10 +117,11 @@
 </template>
 
 <script setup>
-import { roleOptions } from "~/config/roles";
-
 const modalStore = useModalStore();
 const authStore = useAuthStore();
+const lookupStore = useLookupStore();
+
+lookupStore.load(["roles"]);
 
 // The form reads from the ModalStore — it doesn't know it's inside a modal.
 const form = computed(() => modalStore.form ?? {});

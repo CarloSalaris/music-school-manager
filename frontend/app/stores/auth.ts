@@ -69,6 +69,7 @@ export const useAuthStore = defineStore("AuthStore", {
         // The session was already gone: nothing left to end
       }
       this.user = null;
+      useLookupStore().clear();
       await navigateTo("/login");
     },
 
@@ -77,6 +78,7 @@ export const useAuthStore = defineStore("AuthStore", {
       // Not signed in yet: the route middleware sends the user to the login page
       if (!this.user) return;
       this.user = null;
+      useLookupStore().clear();
       // Shown while the page changes to /login: kept across the URL change
       // (vue3-toastify clears toasts on it by default) and for longer
       toastWarning(message ?? "Sessione scaduta: accedi di nuovo.", {

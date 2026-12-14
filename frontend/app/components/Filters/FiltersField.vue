@@ -17,7 +17,11 @@
       :input-id="inputId"
       :aria-label="config.label"
       :model-value="value"
-      :options="config.options ?? []"
+      :options="
+        config.lookup
+          ? lookupStore.options(config.lookup)
+          : (config.options ?? [])
+      "
       option-label="label"
       option-value="value"
       placeholder="Tutti"
@@ -67,6 +71,10 @@ const { getConfig, getValue, setValue } = useFilters(model);
 
 const config = computed(() => getConfig(props.field));
 const value = computed(() => getValue(props.field));
+
+// A select can list records (e.g. instruments) instead of static options
+const lookupStore = useLookupStore();
+if (config.value?.lookup) lookupStore.load([config.value.lookup]);
 const type = computed(() => config.value?.type ?? "text");
 const inputId = `filter-${model}-${props.field}`;
 const range = computed(() =>

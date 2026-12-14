@@ -5,13 +5,18 @@
 // a request starts using it.
 
 return [
+    'array' => 'Il campo :attribute deve essere un elenco.',
     'boolean' => 'Il campo :attribute deve essere vero o falso.',
     'confirmed' => 'La conferma del campo :attribute non corrisponde.',
     'current_password' => 'La password non è corretta.',
     'date_format' => 'Il campo :attribute non contiene una data valida.',
     'different' => 'Il campo :attribute deve essere diverso da :other.',
+    'distinct' => 'Il campo :attribute contiene un valore ripetuto.',
     'email' => 'Il campo :attribute deve contenere un indirizzo email valido.',
     'enum' => 'Il valore selezionato per :attribute non è valido.',
+    'exists' => 'Il valore selezionato per :attribute non esiste.',
+    'in' => 'Il valore selezionato per :attribute non è valido.',
+    'integer' => 'Il campo :attribute deve essere un numero intero.',
     'max' => [
         'string' => 'Il campo :attribute non può superare :max caratteri.',
     ],
@@ -35,5 +40,7 @@ return [
         'genitore_cognome' => 'cognome del genitore',
         'genitore_telefono' => 'telefono del genitore',
         'genitore_email' => 'email del genitore',
+        'instrument_ids' => 'strumenti',
+        'instrument_ids.*' => 'strumento',
     ],
 ];

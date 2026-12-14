@@ -10,7 +10,6 @@ interface Pagination {
 interface ListApiResponse {
   data: Row[];
   pagination: Pagination;
-  // TODO: add lookups here when LookupStore is implemented
 }
 
 export const useList = (service: ServiceInterface) => {
@@ -86,8 +85,6 @@ export const useList = (service: ServiceInterface) => {
 
       list.value = response.data;
       pagination.value = response.pagination;
-
-      // TODO: dispatch response.lookups to LookupStore when implemented
     } catch (err: unknown) {
       if (requestId !== lastRequestId) return;
       console.log("fetchList error:", err);

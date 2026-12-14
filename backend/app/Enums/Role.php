@@ -4,13 +4,24 @@ namespace App\Enums;
 
 /**
  * What each role may do. The single source of truth: policies check these
- * permissions, and the frontend receives them to hide what a role can't use.
+ * permissions, and the frontend receives them (and the labels, as the "roles"
+ * lookup) to hide what a role can't use.
  */
 enum Role: string
 {
     case Admin = 'admin';
     case Segreteria = 'segreteria';
     case Insegnante = 'insegnante';
+
+    /** Name shown in the UI */
+    public function label(): string
+    {
+        return match ($this) {
+            self::Admin => 'Admin',
+            self::Segreteria => 'Segreteria',
+            self::Insegnante => 'Insegnante',
+        };
+    }
 
     /** @return list<string> "<resource>.<action>", action: view, create, update, delete */
     public function permissions(): array
@@ -19,15 +30,18 @@ enum Role: string
             // Only admins manage accounts: whoever can create users could grant any role
             self::Admin => [
                 'students.view', 'students.create', 'students.update', 'students.delete',
+                'teachers.view', 'teachers.create', 'teachers.update', 'teachers.delete',
                 'instruments.view', 'instruments.create', 'instruments.update', 'instruments.delete',
                 'users.view', 'users.create', 'users.update', 'users.delete',
             ],
             // Deleting a record erases its history: admins only
             self::Segreteria => [
                 'students.view', 'students.create', 'students.update',
+                'teachers.view', 'teachers.create', 'teachers.update',
                 'instruments.view', 'instruments.create', 'instruments.update',
             ],
-            // Until teachers exist, a teacher can't be scoped to their own students
+            // Until a teacher's account is linked to their enrollments, a
+            // teacher can't be scoped to their own students
             self::Insegnante => [],
         };
     }

@@ -66,6 +66,12 @@ export interface ListColumn {
   /** Named formatter: "boolean" → check/cross icon */
   formatter?: "boolean";
 
+  /**
+   * Text of the cell, computed from the row: for values that aren't a plain
+   * field (e.g. the names of a relation). Not with `formatter`
+   */
+  format?: (row: Row) => string;
+
   /** Aligns header and cells together */
   align?: "center" | "right";
 
@@ -91,7 +97,7 @@ export interface ListColumn {
 /**
  * Filter input type — drives both the rendered widget and the default operator.
  * - "text": free text input (debounced)
- * - "select": single choice from `options` (or `lookup` once LookupStore exists)
+ * - "select": single choice from `options`, or from a `lookup`
  * - "dateRange": [from, to] pair of "YYYY-MM-DD" strings, either end optional
  */
 export type FilterType = "text" | "select" | "dateRange";
@@ -99,13 +105,25 @@ export type FilterType = "text" | "select" | "dateRange";
 /** Comparison operators understood by the backend list filtering. */
 export type FilterRelative = "contains" | "equals" | "between";
 
-/** Value held by a filter: scalar for text/select, [from, to] for dateRange. */
-export type FilterValue = string | null | [string | null, string | null];
+/** Value held by a filter: scalar for text/select (a lookup id is a number), [from, to] for dateRange. */
+export type FilterValue =
+  | string
+  | number
+  | null
+  | [string | null, string | null];
 
 /** A static choice for select-type filters. */
 export interface FilterOption {
   label: string;
   value: string;
+}
+
+/** A choice loaded from the API by LookupStore (`GET /lookups`). */
+export interface LookupOption {
+  value: string | number;
+  label: string;
+  /** Listed, so a record that has it shows it, but not offered as a new choice */
+  disabled?: boolean;
 }
 
 /** A filter as sent to the API in the list request body. */
@@ -133,10 +151,13 @@ export interface FilterConfig {
   /** Filter input type. Defaults to "text" */
   type?: FilterType;
 
-  /** Static choices for select-type filters (used until a lookup is available) */
+  /** Static choices for select-type filters */
   options?: FilterOption[];
 
-  /** Lookup key for select-type filters (e.g. "Departments__list") */
+  /**
+   * Choices of a select-type filter loaded from the API (LookupStore), in place
+   * of `options`: the lookup name, e.g. "instruments". Not settable from the URL
+   */
   lookup?: string;
 
   /** Roles that should NOT see this filter */
