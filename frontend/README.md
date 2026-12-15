@@ -199,7 +199,8 @@ export default teachersService;
   (`row.instruments.map((i) => i.nome).join(", ")`); `link: true` makes the
   text a button that emits `cell-click` instead of the row's click (see
   [`ListIndex`](#list-page--listindex)). Columns are declared only here, never
-  in the page.
+  in the page; a cell that needs more than text (a tag, an icon) is rendered
+  by the page through ListIndex's `cell-<field>` slot.
 - **Fields** — the form's shape. A field without `default` starts as `""`.
   `ignore: true` excludes it from dirty tracking (use it for `id` and
   display-only values). With `filterFields`, which the modal turns on, only
@@ -223,14 +224,25 @@ export default teachersService;
 </template>
 ```
 
-| API               | Description                                                                             |
-| ----------------- | --------------------------------------------------------------------------------------- |
-| prop `service`    | The entity's `ServiceInterface`                                                         |
-| prop `can-add`    | Default `true`; `false` hides "Aggiungi …": `:can-add="authStore.can('x.create')"`      |
-| emit `add`        | The "Aggiungi …" button was clicked                                                     |
-| emit `row-click`  | A row was clicked; payload: the row object                                              |
-| emit `cell-click` | The cell of a `link` column was clicked (the row's click is not sent): `{ field, row }` |
-| slot `filters`    | Filter bar, rendered above the table (usually `<FiltersXxx />`)                         |
+| API                 | Description                                                                             |
+| ------------------- | --------------------------------------------------------------------------------------- |
+| prop `service`      | The entity's `ServiceInterface`                                                         |
+| prop `can-add`      | Default `true`; `false` hides "Aggiungi …": `:can-add="authStore.can('x.create')"`      |
+| emit `add`          | The "Aggiungi …" button was clicked                                                     |
+| emit `row-click`    | A row was clicked; payload: the row object                                              |
+| emit `cell-click`   | The cell of a `link` column was clicked (the row's click is not sent): `{ field, row }` |
+| slot `filters`      | Filter bar, rendered above the table (usually `<FiltersXxx />`)                         |
+| slot `cell-<field>` | The cells of that column, in place of the text; slot prop: `row`                        |
+
+A column with its own markup keeps its place, header and sort in the
+service; the page only fills its cells. The students page circles a minor's
+age, and shows the referente's contacts with an icon (`StudentsContact`):
+
+```vue
+<template #cell-email="{ row }">
+  <StudentsContact :row="row" field="email" />
+</template>
+```
 
 A `link` column opens what its cell points to, over the list. The enrollments
 page opens the student's record from the student's name:
@@ -420,7 +432,15 @@ protected function filterable(): array
 
 protected function sortable(): array
 {
-    return ['nome', 'cognome', 'email', 'telefono', 'attivo'];
+    return [
+        'nome',
+        'cognome',
+        'attivo',
+        // derived value: a callback ordering by the columns it comes from
+        'eta' => fn (Builder $query, string $direction) => $query
+            ->orderByRaw('data_nascita is null')
+            ->orderBy('data_nascita', $direction === 'asc' ? 'desc' : 'asc'),
+    ];
 }
 ```
 

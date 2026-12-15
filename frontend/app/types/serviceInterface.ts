@@ -57,7 +57,10 @@ export interface ListColumn {
   /** Display label in the table header */
   label: string;
 
-  /** Row field shown in the cell (also the sort key) */
+  /**
+   * Row field shown in the cell (also the sort key). A page that needs more
+   * than text renders the cell itself through ListIndex's `cell-<field>` slot
+   */
   field: string;
 
   /** Server-side sort; the field must be in the controller's `sortable()` */
@@ -94,7 +97,7 @@ export interface ListColumn {
 // - row actions (icon buttons per row, e.g. duplicate, cancel)
 // - multi-actions on selected rows (selection column + bulk endpoint)
 // - export (CSV/XLSX via useList)
-// - per-column extras: custom cell slot, copy to clipboard, filter by cell value, conditional row classes
+// - per-column extras: copy to clipboard, filter by cell value, conditional row classes
 
 // ---------------------------------------------------------------------------
 // Filters — define available filters for the list

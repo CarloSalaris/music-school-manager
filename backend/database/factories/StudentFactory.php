@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 
 class StudentFactory extends Factory
 {
-    /** Younger students have no email or phone of their own: the guardian's are used */
+    /** Younger students have no email or phone of their own: the referente's are used */
     private const OWN_CONTACT_AGE = 14;
 
     /** Italian mobile prefixes */
@@ -131,15 +131,25 @@ class StudentFactory extends Factory
     {
         $dataNascita = Carbon::instance($this->faker->dateTimeBetween('-60 years', '-5 years'));
         $age = $dataNascita->age;
-        // Guardian details only make sense for minors
-        $isMinorenne = $age < Student::ADULT_AGE;
         $hasOwnContact = $age >= self::OWN_CONTACT_AGE;
 
         $nome = $this->faker->firstName();
         $cognome = $this->surname();
-        // Often, not always: in Italy a mother keeps her own surname
-        $genitoreNome = $this->faker->firstName();
-        $genitoreCognome = $this->faker->boolean(70) ? $cognome : $this->surname();
+
+        // A minor's referente is a parent; a few adults have a support
+        // administrator. The school contacts the referente whenever there is one
+        $relazione = match (true) {
+            $age < Student::ADULT_AGE => $this->faker->randomElement(['madre', 'padre']),
+            $this->faker->boolean(5) => 'amministratore di sostegno',
+            default => null,
+        };
+        $referenteNome = $this->faker->firstName(match ($relazione) {
+            'madre' => 'female',
+            'padre' => 'male',
+            default => null,
+        });
+        // In Italy a mother keeps her own surname
+        $referenteCognome = $relazione === 'padre' ? $cognome : $this->surname();
 
         $citta = $this->faker->randomElement(array_keys(self::TOWNS));
 
@@ -153,10 +163,12 @@ class StudentFactory extends Factory
             'indirizzo' => $this->faker->randomElement(self::STREETS).' '.$this->faker->numberBetween(1, 150),
             'citta' => $citta,
             'cap' => $this->faker->randomElement(self::TOWNS[$citta]),
-            'genitore_nome' => $isMinorenne ? $genitoreNome : null,
-            'genitore_cognome' => $isMinorenne ? $genitoreCognome : null,
-            'genitore_telefono' => $isMinorenne ? $this->mobile() : null,
-            'genitore_email' => $isMinorenne ? $this->email($genitoreNome, $genitoreCognome) : null,
+            'referente_nome' => $relazione ? $referenteNome : null,
+            'referente_cognome' => $relazione ? $referenteCognome : null,
+            'referente_relazione' => $relazione,
+            'referente_telefono' => $relazione ? $this->mobile() : null,
+            'referente_email' => $relazione ? $this->email($referenteNome, $referenteCognome) : null,
+            'contatto_referente' => $relazione !== null,
             'attivo' => $this->faker->boolean(85),
             'note' => $this->faker->optional()->sentence(),
         ];

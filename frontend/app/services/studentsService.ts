@@ -32,14 +32,18 @@ const studentsService: ServiceInterface = {
         sortable: true,
       },
       {
+        label: "Età",
+        field: "eta",
+        sortable: true,
+      },
+      // Not sortable: the cell may show the referente's contact instead
+      {
         label: "Email",
         field: "email",
-        sortable: true,
       },
       {
         label: "Telefono",
         field: "telefono",
-        sortable: true,
       },
       {
         label: "Attivo",
@@ -117,10 +121,15 @@ const studentsService: ServiceInterface = {
     { name: "indirizzo" },
     { name: "citta" },
     { name: "cap" },
-    { name: "genitore_nome" },
-    { name: "genitore_cognome" },
-    { name: "genitore_telefono" },
-    { name: "genitore_email" },
+    { name: "referente_nome" },
+    { name: "referente_cognome" },
+    { name: "referente_relazione" },
+    { name: "referente_telefono" },
+    { name: "referente_email" },
+    {
+      name: "contatto_referente",
+      default: false,
+    },
     {
       name: "attivo",
       default: true,

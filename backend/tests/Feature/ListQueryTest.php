@@ -108,6 +108,20 @@ class ListQueryTest extends TestCase
         $this->assertSame([$zoe->id, $anna->id], $this->ids($response));
     }
 
+    public function test_sorts_by_age_with_unknown_ages_last(): void
+    {
+        $child = $this->student('Anna', 'A', ['data_nascita' => today()->subYears(8)]);
+        $adult = $this->student('Bruno', 'B', ['data_nascita' => today()->subYears(40)]);
+        $unknown = $this->student('Carla', 'C', ['data_nascita' => null]);
+
+        $youngest = $this->list([], ['sort' => 'eta']);
+        $oldest = $this->list([], ['sort' => 'eta', 'direction' => 'DESC']);
+
+        $this->assertSame([$child->id, $adult->id, $unknown->id], $this->ids($youngest));
+        $this->assertSame([$adult->id, $child->id, $unknown->id], $this->ids($oldest));
+        $youngest->assertJsonPath('data.0.eta', 8);
+    }
+
     public function test_unknown_sort_falls_back_to_the_default(): void
     {
         $verdi = $this->student('Anna', 'Verdi', ['codice_fiscale' => 'AAA']);
