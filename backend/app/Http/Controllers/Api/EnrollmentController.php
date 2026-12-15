@@ -67,7 +67,12 @@ class EnrollmentController extends CrudController
         return [
             'data_inizio',
             'attivo',
-            'student' => fn (Builder $query, string $direction) => $this->orderByRelated($query, 'student', ['cognome', 'nome'], $direction),
+            // The list groups a student's enrollments: by name, then by the
+            // student's id, so two students with the same name don't mix
+            'student_id' => function (Builder $query, string $direction) {
+                $this->orderByRelated($query, 'student', ['cognome', 'nome'], $direction);
+                $query->orderBy('student_id', $direction);
+            },
             'instrument' => fn (Builder $query, string $direction) => $this->orderByRelated($query, 'instrument', ['nome'], $direction),
             'teacher' => fn (Builder $query, string $direction) => $this->orderByRelated($query, 'teacher', ['cognome', 'nome'], $direction),
         ];

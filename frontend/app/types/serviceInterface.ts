@@ -133,6 +133,8 @@ export interface LookupOption {
   label: string;
   /** Listed, so a record that has it shows it, but not offered as a new choice */
   disabled?: boolean;
+  /** Extra data of a lookup, e.g. a teacher's `instrument_ids` */
+  [extra: string]: unknown;
 }
 
 /** A filter as sent to the API in the list request body. */
@@ -168,6 +170,16 @@ export interface FilterConfig {
    * of `options`: the lookup name, e.g. "instruments". Not settable from the URL
    */
   lookup?: string;
+
+  /**
+   * Narrows a lookup select's choices by the other filters, e.g. the teachers
+   * of the chosen instrument. `valueOf(field)` reads another filter's value.
+   * The chosen option always stays listed, so a value never vanishes
+   */
+  optionsFilter?: (
+    option: LookupOption,
+    valueOf: (field: string) => FilterValue,
+  ) => boolean;
 
   /** Roles that should NOT see this filter */
   excludedRoles?: string[];
@@ -215,6 +227,13 @@ export interface ServiceInterface {
 
     /** Column definitions */
     columns: ListColumn[];
+
+    /**
+     * A column's field (a plain value, e.g. "student_id", not an object):
+     * while the list is sorted by it, adjacent rows with the same value share
+     * that column's cell. In any other order the list stays flat
+     */
+    groupBy?: string;
   };
 
   /** Filter definitions — function receives current user */

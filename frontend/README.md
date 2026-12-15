@@ -249,13 +249,39 @@ page opens the student's record from the student's name:
 
 ```js
 function onCellClick({ field, row }) {
-  if (field !== "student") return;
+  if (field !== "student_id") return;
   modal.open({
     ...studentModalConfig,
     id: row.student_id,
   });
 }
 ```
+
+**Grouped rows.** `listConfig.groupBy` names a column whose adjacent equal
+values share one cell (`rowspan`), while the list is sorted by that column;
+in any other order the list stays flat. The enrollments list groups a
+student's enrollments under one "Allievo" cell:
+
+```ts
+listConfig: {
+  columns: [
+    {
+      label: "Allievo",
+      field: "student_id", // a plain value: DataTable compares it row by row
+      sortable: true,
+      format: (row) => fullName(row.student),
+    },
+    // ...
+  ],
+  groupBy: "student_id",
+},
+sortBy: ["student_id", "ASC"],
+```
+
+The column's field must be a plain value (an id), not an object: two rows'
+objects are never equal. Its sort key on the backend must keep a record's
+rows together (`EnrollmentController` orders by name, then by `student_id`,
+so two students with the same name don't mix).
 
 Behaviour worth knowing:
 
@@ -328,6 +354,30 @@ Other options (`default`, `defaultRelative`, `excludedRoles`, `applyWhen`) are
 documented on `FilterConfig` in [`serviceInterface.ts`](app/types/serviceInterface.ts).
 A filter is sent only when it has a value (a non-empty scalar, or a range with
 at least one end), unless `applyWhen` says otherwise.
+
+**Linked filters.** `optionsFilter(option, valueOf)` narrows a lookup
+select's choices by the other filters' values (`valueOf(field)`). The
+enrollments list offers only the teachers of the chosen instrument, with the
+same rule as the enrollment form:
+
+```ts
+{
+  field: "teacher",
+  type: "select",
+  lookup: "teachers",
+  optionsFilter: (teacher, valueOf) => {
+    const instrument = valueOf("instrument");
+    return (
+      instrument === null ||
+      (teacher.instrument_ids as number[]).includes(instrument as number)
+    );
+  },
+},
+```
+
+The chosen option always stays listed: changing the instrument never clears
+the teacher filter behind the user's back, the list just shows what matches
+both (possibly nothing).
 
 ### 2. Lay them out in `FiltersXxx.vue`
 
@@ -449,7 +499,7 @@ protected function sortable(): array
 - A column showing a relation (`format`) sorts by a key mapped to a callback
   in `sortable()`. `orderByRelated` orders by the related record's columns,
   as `EnrollmentController` does:
-  `'student' => fn (Builder $query, string $direction) => $this->orderByRelated($query, 'student', ['cognome', 'nome'], $direction)`.
+  `'teacher' => fn (Builder $query, string $direction) => $this->orderByRelated($query, 'teacher', ['cognome', 'nome'], $direction)`.
 - `contains` requires every word of the text to match one of the `columns`.
   To search a relation's columns, write an `apply` with `whereHas` and
   `$this->whereContains(...)`, as `EnrollmentController`'s `search` does on
@@ -498,7 +548,8 @@ lookupStore.load(["instruments"]);
   `onClose: ({ action }) => action && lookupStore.invalidate("instruments")`.
 - The lookups so far: `students`, `teachers`, `instruments` and `roles`.
   A `teachers` option also carries `instrument_ids`, so a form can offer only
-  the teachers of the chosen instrument (`EnrollmentsForm`). `instruments`,
+  the teachers of the chosen instrument (`EnrollmentsForm`, and the
+  enrollments filter through `optionsFilter`). `instruments`,
   `teachers` and `roles` are open to anyone signed in (names only);
   `students` lists only the students the user may reach.
 - **A new lookup** is one entry in `LookupController::sources()` (backend):

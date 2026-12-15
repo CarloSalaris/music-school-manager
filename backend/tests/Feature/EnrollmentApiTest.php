@@ -115,10 +115,27 @@ class EnrollmentApiTest extends TestCase
             'direction' => $direction,
         ]))->assertOk()->json('data.*.id');
 
-        $this->assertSame([$bianchi->id, $verdi->id], $ids('student', 'ASC'));
-        $this->assertSame([$verdi->id, $bianchi->id], $ids('student', 'DESC'));
+        $this->assertSame([$bianchi->id, $verdi->id], $ids('student_id', 'ASC'));
+        $this->assertSame([$verdi->id, $bianchi->id], $ids('student_id', 'DESC'));
         $this->assertSame([$bianchi->id, $verdi->id], $ids('instrument', 'ASC'));
         $this->assertSame([$verdi->id, $bianchi->id], $ids('teacher', 'DESC'));
+    }
+
+    public function test_sorting_by_student_keeps_each_students_enrollments_together(): void
+    {
+        // Two students with the same name, enrolled in turn
+        $first = Student::factory()->create(['nome' => 'Mario', 'cognome' => 'Rossi']);
+        $second = Student::factory()->create(['nome' => 'Mario', 'cognome' => 'Rossi']);
+        $a = Enrollment::factory()->create(['student_id' => $first->id]);
+        $b = Enrollment::factory()->create(['student_id' => $second->id]);
+        $c = Enrollment::factory()->create(['student_id' => $first->id]);
+
+        $ids = $this->getJson('/api/enrollments?'.http_build_query([
+            'sort' => 'student_id',
+            'filters' => ['search' => ['value' => 'rossi', 'relative' => 'contains']],
+        ]))->assertOk()->json('data.*.id');
+
+        $this->assertSame([$a->id, $c->id, $b->id], $ids);
     }
 
     public function test_a_student_with_enrollments_is_not_deleted(): void

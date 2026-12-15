@@ -65,4 +65,17 @@ export const AppPreset = definePreset(Aura, {
       },
     },
   },
+  components: {
+    datatable: {
+      colorScheme: {
+        // Aura's dark cell borders are surface.800, the color the lifted
+        // content background now has: use the content border, as light does
+        dark: {
+          root: {
+            borderColor: "{content.border.color}",
+          },
+        },
+      },
+    },
+  },
 });
