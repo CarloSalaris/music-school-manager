@@ -158,7 +158,8 @@ await click(page.locator("tbody tr").first());
 const nome = page.getByLabel("Nome *", { exact: true });
 await nome.waitFor();
 await pause(1000);
-const telefono = page.getByLabel("Telefono");
+// By id: the parent's section has a "Telefono" too
+const telefono = page.locator("#students-telefono");
 await click(telefono);
 await telefono.press("Control+a");
 await telefono.pressSequentially("347 555 0101", { delay: 80 });
