@@ -55,7 +55,8 @@
           show-icon
         />
       </FormGroup>
-      <!-- Whoever only reads students doesn't get it from the API (Student::PRIVATE_FIELDS) -->
+      <!-- Whoever only reads students doesn't get it, or the address, from
+           the API (Student::PRIVATE_FIELDS) -->
       <FormGroup
         v-if="!modalStore.readonly"
         label="Codice fiscale"
@@ -67,56 +68,124 @@
       </FormGroup>
     </div>
 
-    <!-- Genitore: the contact a teacher needs for a minor -->
-    <h3 class="text-sm font-semibold text-muted-color mt-2">
-      Genitore o tutore
-    </h3>
-    <div class="grid grid-cols-2 gap-4">
+    <!-- Not for whoever only reads students: not sent to them either -->
+    <fieldset v-if="!modalStore.readonly" class="flex flex-col gap-4 min-w-0">
+      <legend :class="LEGEND_CLASS">Indirizzo</legend>
       <FormGroup
-        label="Nome"
-        input-id="students-genitore-nome"
-        :error="errors.genitore_nome?.[0]"
-        :dirty="isFieldDirty('genitore_nome')"
+        label="Via e numero civico"
+        input-id="students-indirizzo"
+        :error="errors.indirizzo?.[0]"
+        :dirty="isFieldDirty('indirizzo')"
       >
-        <InputText id="students-genitore-nome" v-model="form.genitore_nome" />
+        <InputText id="students-indirizzo" v-model="form.indirizzo" />
       </FormGroup>
+      <div class="grid grid-cols-[1fr_10rem] gap-4">
+        <FormGroup
+          label="Città"
+          input-id="students-citta"
+          :error="errors.citta?.[0]"
+          :dirty="isFieldDirty('citta')"
+        >
+          <InputText id="students-citta" v-model="form.citta" />
+        </FormGroup>
+        <FormGroup
+          label="CAP"
+          input-id="students-cap"
+          :error="errors.cap?.[0]"
+          :dirty="isFieldDirty('cap')"
+        >
+          <InputText id="students-cap" v-model="form.cap" />
+        </FormGroup>
+      </div>
+    </fieldset>
+
+    <!-- Who to contact on the student's behalf: a parent, a guardian, a
+         support administrator. The legend names the section for screen
+         readers, whose "Nome" would otherwise read like the student's -->
+    <fieldset class="flex flex-col gap-4 min-w-0">
+      <legend :class="LEGEND_CLASS">Referente</legend>
+      <div class="grid grid-cols-3 gap-4">
+        <FormGroup
+          label="Nome"
+          input-id="students-referente-nome"
+          :error="errors.referente_nome?.[0]"
+          :dirty="isFieldDirty('referente_nome')"
+        >
+          <InputText
+            id="students-referente-nome"
+            v-model="form.referente_nome"
+          />
+        </FormGroup>
+        <FormGroup
+          label="Cognome"
+          input-id="students-referente-cognome"
+          :error="errors.referente_cognome?.[0]"
+          :dirty="isFieldDirty('referente_cognome')"
+        >
+          <InputText
+            id="students-referente-cognome"
+            v-model="form.referente_cognome"
+          />
+        </FormGroup>
+        <FormGroup
+          label="Relazione"
+          input-id="students-referente-relazione"
+          :error="errors.referente_relazione?.[0]"
+          :dirty="isFieldDirty('referente_relazione')"
+        >
+          <InputText
+            id="students-referente-relazione"
+            v-model="form.referente_relazione"
+            :placeholder="modalStore.readonly ? '' : 'es. madre, tutore'"
+          />
+        </FormGroup>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4">
+        <FormGroup
+          label="Email"
+          input-id="students-referente-email"
+          :error="errors.referente_email?.[0]"
+          :dirty="isFieldDirty('referente_email')"
+        >
+          <InputText
+            id="students-referente-email"
+            v-model="form.referente_email"
+          />
+        </FormGroup>
+        <FormGroup
+          label="Telefono"
+          input-id="students-referente-telefono"
+          :error="errors.referente_telefono?.[0]"
+          :dirty="isFieldDirty('referente_telefono')"
+        >
+          <InputText
+            id="students-referente-telefono"
+            v-model="form.referente_telefono"
+          />
+        </FormGroup>
+      </div>
+
+      <!-- The list shows these contacts in place of the student's -->
       <FormGroup
-        label="Cognome"
-        input-id="students-genitore-cognome"
-        :error="errors.genitore_cognome?.[0]"
-        :dirty="isFieldDirty('genitore_cognome')"
+        label="Contattare il referente al posto dell'allievo"
+        input-id="students-contatto-referente"
+        inline
+        :error="errors.contatto_referente?.[0]"
+        :dirty="isFieldDirty('contatto_referente')"
       >
-        <InputText
-          id="students-genitore-cognome"
-          v-model="form.genitore_cognome"
+        <Checkbox
+          v-model="form.contatto_referente"
+          binary
+          input-id="students-contatto-referente"
         />
       </FormGroup>
-    </div>
+    </fieldset>
 
-    <div class="grid grid-cols-2 gap-4">
-      <FormGroup
-        label="Email"
-        input-id="students-genitore-email"
-        :error="errors.genitore_email?.[0]"
-        :dirty="isFieldDirty('genitore_email')"
-      >
-        <InputText id="students-genitore-email" v-model="form.genitore_email" />
-      </FormGroup>
-      <FormGroup
-        label="Telefono"
-        input-id="students-genitore-telefono"
-        :error="errors.genitore_telefono?.[0]"
-        :dirty="isFieldDirty('genitore_telefono')"
-      >
-        <InputText
-          id="students-genitore-telefono"
-          v-model="form.genitore_telefono"
-        />
-      </FormGroup>
-    </div>
-
-    <!-- Stato attivo -->
+    <!-- Stato attivo: spaced like a section, so it doesn't read as the
+         referente's last field -->
     <FormGroup
+      class="mt-2"
       label="Allievo attivo"
       input-id="students-attivo"
       inline
@@ -139,6 +208,8 @@
 </template>
 
 <script setup>
+const LEGEND_CLASS = "text-sm font-semibold text-muted-color mt-2 mb-4";
+
 const modalStore = useModalStore();
 
 // The form reads from the ModalStore — it doesn't know it's inside a modal.

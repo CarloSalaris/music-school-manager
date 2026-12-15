@@ -62,7 +62,11 @@
             }
           "
         >
-          <template v-if="column.formatter === 'boolean'" #body="{ data }">
+          <!-- The page renders this column's cells: <template #cell-eta="{ row }"> -->
+          <template v-if="$slots[`cell-${column.field}`]" #body="{ data }">
+            <slot :name="`cell-${column.field}`" :row="data" />
+          </template>
+          <template v-else-if="column.formatter === 'boolean'" #body="{ data }">
             <i
               role="img"
               :aria-label="data[column.field] ? 'Sì' : 'No'"

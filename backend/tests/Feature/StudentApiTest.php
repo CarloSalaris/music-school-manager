@@ -82,6 +82,29 @@ class StudentApiTest extends TestCase
         $this->assertDatabaseCount('students', 0);
     }
 
+    public function test_contacting_the_referente_needs_their_phone_or_email(): void
+    {
+        $student = [
+            'nome' => 'Luca',
+            'cognome' => 'Verdi',
+            'referente_nome' => 'Maria',
+            'referente_relazione' => 'madre',
+            'contatto_referente' => true,
+        ];
+
+        $this->store($student)
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.referente_telefono.0', 'Per contattare il referente serve il suo telefono o la sua email.');
+
+        $this->store([...$student, 'referente_email' => 'maria.verdi@example.org'])
+            ->assertCreated()
+            ->assertJsonPath('data.contatto_referente', true)
+            ->assertJsonPath('data.referente_relazione', 'madre');
+
+        // Not contacted: a referente without contacts is fine
+        $this->store([...$student, 'contatto_referente' => false])->assertCreated();
+    }
+
     public function test_update_saves_the_changes(): void
     {
         $student = Student::factory()->create();

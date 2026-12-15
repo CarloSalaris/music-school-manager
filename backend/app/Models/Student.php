@@ -22,14 +22,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'indirizzo',
     'citta',
     'cap',
-    'genitore_nome',
-    'genitore_cognome',
-    'genitore_telefono',
-    'genitore_email',
+    'referente_nome',
+    'referente_cognome',
+    'referente_relazione',
+    'referente_telefono',
+    'referente_email',
+    'contatto_referente',
     'attivo',
     'note',
 ])]
-#[Appends(['is_minorenne'])]
+#[Appends(['eta', 'is_minorenne'])]
 class Student extends Model
 {
     /** @use HasFactory<StudentFactory> */
@@ -45,18 +47,21 @@ class Student extends Model
     {
         return [
             'data_nascita' => 'date:Y-m-d',
+            'contatto_referente' => 'boolean',
             'attivo' => 'boolean',
         ];
     }
 
-    /** Derived from data_nascita; null when the birth date is unknown. */
+    /** Age in years today, from data_nascita; null when the birth date is unknown. */
+    protected function eta(): Attribute
+    {
+        return Attribute::get(fn () => $this->data_nascita?->age);
+    }
+
+    /** Null when the birth date is unknown. */
     protected function isMinorenne(): Attribute
     {
-        return Attribute::get(
-            fn () => $this->data_nascita === null
-                ? null
-                : $this->data_nascita->age < self::ADULT_AGE,
-        );
+        return Attribute::get(fn () => $this->eta === null ? null : $this->eta < self::ADULT_AGE);
     }
 
     /** @return HasMany<Enrollment, $this> */

@@ -30,6 +30,7 @@ Current:
 
 - Full CRUD for Students, Teachers (with the instruments they teach), Instruments and Enrollments (a student learning an instrument with a teacher)
 - Paginated, sortable data table
+- Students list showing each student's age, minors flagged, and the referente's contacts (a parent, a guardian, a support administrator) when the school contacts them instead
 - List filters (always visible + collapsible advanced panel: text, select, date range), declared per entity and whitelisted on the backend
 - Dashboard with live student stats; its counters deep-link to the pre-filtered list
 - Modal-driven forms with centralized submit/delete handling
@@ -103,7 +104,7 @@ The seed creates one development user per role, all with password `password`:
 | ------------------------ | ---------- | ------------------------------------------------------------------------------ |
 | `admin@scuola.test`      | admin      | everything                                                                     |
 | `segreteria@scuola.test` | segreteria | view, add and edit students, teachers, enrollments and instruments (no delete) |
-| `insegnante@scuola.test` | insegnante | read only: their own students (with the parents' contacts) and enrollments     |
+| `insegnante@scuola.test` | insegnante | read only: their own students (with the referente's contacts) and enrollments  |
 
 Accounts are created by an admin on the **Utenti** page. These demo users are
 never seeded in production: create the first admin of a real installation

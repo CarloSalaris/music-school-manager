@@ -56,7 +56,16 @@ class StudentController extends CrudController
 
     protected function sortable(): array
     {
-        return ['nome', 'cognome', 'email', 'telefono', 'attivo'];
+        // Not email and telefono: the list may show the referente's instead
+        return [
+            'nome',
+            'cognome',
+            'attivo',
+            // Younger first is a later birth date; unknown ages last either way
+            'eta' => fn (Builder $query, string $direction) => $query
+                ->orderByRaw('data_nascita is null')
+                ->orderBy('data_nascita', $direction === 'asc' ? 'desc' : 'asc'),
+        ];
     }
 
     public function stats(): JsonResponse

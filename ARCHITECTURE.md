@@ -163,7 +163,7 @@ its own controller, form and list.
 
 The permissions say what a role may do; record-level access says to which
 records. An insegnante reads (never writes) their own active enrollments and
-the students of those enrollments, with the parents' contacts.
+the students of those enrollments, with their referente's contacts.
 
 - **One rule, as model scopes.** `Enrollment::visibleTo($user)` holds the
   rule, and `Student::visibleTo` follows it through the enrollments. The
@@ -188,6 +188,23 @@ the students of those enrollments, with the parents' contacts.
   modal (a disabled `<fieldset>`, no footer) instead of a second set of
   detail screens. The cost: the form looks dimmed, and a phone number or an
   email is a field, not a link to call or write.
+
+## Students: a referente, contacted by choice
+
+- **"Referente", not "genitore".** The person to contact on a student's
+  behalf is a parent or a guardian of a minor, but also the support
+  administrator of an adult. One neutral name, plus a free-text
+  `referente_relazione` (madre, tutore, amministratore di sostegno), covers
+  every case without a list to maintain.
+- **Contacted by choice, not by age.** `contatto_referente` says whose
+  contacts the list shows, and with it on the API requires the referente's
+  phone or email. Rejected: deriving it from the age, which misses the adult
+  with a support administrator and forces the parent's contacts on a
+  17-year-old the school may reach directly.
+- **Age, not birth date, in the list.** `eta` is an appended accessor like
+  `is_minorenne`, never a column that would go stale. It sorts through the
+  birth date, unknown ages last. The email and phone columns don't sort:
+  they mix the student's contacts with the referente's.
 
 ## Planned sections
 

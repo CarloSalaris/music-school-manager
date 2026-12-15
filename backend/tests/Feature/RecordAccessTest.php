@@ -49,7 +49,7 @@ class RecordAccessTest extends TestCase
     {
         $this->getJson("/api/students/{$this->mine->student_id}")
             ->assertOk()
-            ->assertJsonStructure(['data' => ['genitore_telefono', 'genitore_email']]);
+            ->assertJsonStructure(['data' => ['referente_telefono', 'referente_email']]);
 
         // Missing, not forbidden: an id doesn't reveal that the record exists
         $this->getJson("/api/students/{$this->ended->student_id}")->assertNotFound();
