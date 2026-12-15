@@ -48,7 +48,7 @@ function request(method) {
 // helper functions
 
 // Nested values become bracketed keys with explicit indexes, which PHP parses
-// back into arrays: filters[data_nascita][value][0]=2020-01-01. An index
+// back into arrays: filters[data_inizio][value][0]=2020-01-01. An index
 // keeps an empty slot in place; null travels as "", which Laravel reads as null.
 function toQueryString(params, prefix = "") {
   return Object.entries(params)

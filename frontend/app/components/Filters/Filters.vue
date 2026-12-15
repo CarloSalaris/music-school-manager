@@ -45,7 +45,7 @@
 // decides which filters to show and how (FiltersField or custom inputs):
 //   <Filters :model="studentsService.modelName">
 //     <FiltersField field="search" />
-//     <template #advanced><FiltersField field="data_nascita" /></template>
+//     <template #advanced><FiltersField field="eta" /></template>
 //   </Filters>
 // Filter values live in FiltersStore; useList registers them and re-fetches
 // on `Model:filtersApplied`.

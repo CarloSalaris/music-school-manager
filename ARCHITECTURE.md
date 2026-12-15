@@ -205,6 +205,10 @@ the students of those enrollments, with their referente's contacts.
   `is_minorenne`, never a column that would go stale. It sorts through the
   birth date, unknown ages last. The email and phone columns don't sort:
   they mix the student's contacts with the referente's.
+- **Filtered in years too.** The office thinks "from 8 to 12", so the age
+  band filter takes years and `Student::etaTra` turns them into birth-date
+  bounds in SQL (no stored age to go stale). It replaced a birth-date range
+  filter, which made the user do that sum.
 
 ## Planned sections
 

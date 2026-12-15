@@ -108,18 +108,23 @@ export interface ListColumn {
  * - "text": free text input (debounced)
  * - "select": single choice from `options`, or from a `lookup`
  * - "dateRange": [from, to] pair of "YYYY-MM-DD" strings, either end optional
+ * - "numberRange": [min, max] pair of whole numbers (0-999), either end optional
  */
-export type FilterType = "text" | "select" | "dateRange";
+export type FilterType = "text" | "select" | "dateRange" | "numberRange";
 
 /** Comparison operators understood by the backend list filtering. */
-export type FilterRelative = "contains" | "equals" | "between";
+export type FilterRelative = "contains" | "equals" | "between" | "range";
 
-/** Value held by a filter: scalar for text/select (a lookup id is a number), [from, to] for dateRange. */
+/**
+ * Value held by a filter: scalar for text/select (a lookup id is a number),
+ * [from, to] for dateRange, [min, max] for numberRange.
+ */
 export type FilterValue =
   | string
   | number
   | null
-  | [string | null, string | null];
+  | [string | null, string | null]
+  | [number | null, number | null];
 
 /** A static choice for select-type filters. */
 export interface FilterOption {
@@ -155,7 +160,8 @@ export interface FilterConfig {
 
   /**
    * Comparison operator sent with the value.
-   * Defaults by type: text → "contains", select → "equals", dateRange → "between"
+   * Defaults by type: text → "contains", select → "equals",
+   * dateRange → "between", numberRange → "range"
    */
   defaultRelative?: FilterRelative;
 

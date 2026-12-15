@@ -331,9 +331,9 @@ filtersConfig: (_user) => [
     ],
   },
   {
-    field: "data_nascita",
-    label: "Data di nascita",
-    type: "dateRange",
+    field: "eta", // derived: the backend turns years into birth dates
+    label: "Fascia d'età",
+    type: "numberRange",
     default: [null, null],
     advanced: true, // counted by the panel badge, opens the panel when active
   },
@@ -342,11 +342,14 @@ filtersConfig: (_user) => [
 
 `type` picks the widget, the operator sent to the API and the value shape:
 
-| `type`      | Widget                         | Operator (`relative`) | Value                                          |
-| ----------- | ------------------------------ | --------------------- | ---------------------------------------------- |
-| `text`      | search input, debounced 400 ms | `contains`            | `string`                                       |
-| `select`    | `Select` with "Tutti" + clear  | `equals`              | one of `options[].value`, or of a `lookup`     |
-| `dateRange` | two `DatePicker`s              | `between`             | `["YYYY-MM-DD" \| null, "YYYY-MM-DD" \| null]` |
+| `type`        | Widget                               | Operator (`relative`) | Value                                          |
+| ------------- | ------------------------------------ | --------------------- | ---------------------------------------------- |
+| `text`        | search input, debounced 400 ms       | `contains`            | `string`                                       |
+| `select`      | `Select` with "Tutti" + clear        | `equals`              | one of `options[].value`, or of a `lookup`     |
+| `dateRange`   | two `DatePicker`s                    | `between`             | `["YYYY-MM-DD" \| null, "YYYY-MM-DD" \| null]` |
+| `numberRange` | two `InputNumber`s, debounced 400 ms | `range`               | `[number \| null, number \| null]`, 0 to 999   |
+
+Both ends of a range are included, and either may be empty.
 
 A `select` that lists records takes `lookup: "instruments"` instead of
 `options`: `FiltersField` loads it through the [LookupStore](#lookups--lookupstore).
@@ -383,18 +386,18 @@ both (possibly nothing).
 
 ```vue
 <template>
-  <Filters :model="teachersService.modelName">
+  <Filters :model="studentsService.modelName">
     <FiltersField field="search" class="min-w-64 flex-1" />
     <FiltersField field="attivo" class="w-48" />
 
     <template #advanced>
-      <FiltersField field="data_nascita" />
+      <FiltersField field="eta" />
     </template>
   </Filters>
 </template>
 
 <script setup>
-import teachersService from "~/services/teachersService";
+import studentsService from "~/services/studentsService";
 </script>
 ```
 
@@ -448,7 +451,7 @@ The list request is `GET {endpointApi}` with everything in the query string:
 - `page`, `sort`, `direction` (`ASC` | `DESC`), `limit` (capped at 100);
 - `filters[<field>][value]` and `filters[<field>][relative]`; a range sends
   both ends by index, an open end empty:
-  `filters[data_nascita][value][0]=&filters[data_nascita][value][1]=2000-12-31`.
+  `filters[data_inizio][value][0]=&filters[data_inizio][value][1]=2025-12-31`.
 
 `$fetchApi` builds that string from `{ filters: { <field>: { value, relative } } }`,
 and the response is `{ data: Row[], pagination: { total, per_page, current_page, last_page } }`.
@@ -469,13 +472,17 @@ protected function filterable(): array
     return [
         'search' => ['columns' => ['nome', 'cognome'], 'relative' => 'contains'],
         'attivo' => ['columns' => ['attivo'], 'relative' => 'equals'],
-        'data_nascita' => ['columns' => ['data_nascita'], 'relative' => 'between'],
         // derived field: a callback instead of columns (e.g. a model scope)
         'is_minorenne' => [
             'relative' => 'equals',
             'apply' => fn (Builder $query, $value) => $query->minorenne(
                 $this->booleanValue($value, 'is_minorenne'),
             ),
+        ],
+        // the callback gets the validated value: here [min, max] years
+        'eta' => [
+            'relative' => 'range',
+            'apply' => fn (Builder $query, array $range) => $query->etaTra(...$range),
         ],
     ];
 }
@@ -496,6 +503,9 @@ protected function sortable(): array
 
 - An unknown filter, a wrong operator or a malformed value → 422. An unknown
   sort column → the default sort.
+- `between` (dates) and `range` (numbers) with `columns` compare the column
+  itself, ends included: `EnrollmentController`'s `data_inizio` is
+  `['columns' => ['data_inizio'], 'relative' => 'between']`.
 - A column showing a relation (`format`) sorts by a key mapped to a callback
   in `sortable()`. `orderByRelated` orders by the related record's columns,
   as `EnrollmentController` does:

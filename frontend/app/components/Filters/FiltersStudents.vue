@@ -5,7 +5,7 @@
 
     <template #advanced>
       <FiltersField field="is_minorenne" />
-      <FiltersField field="data_nascita" />
+      <FiltersField field="eta" />
     </template>
   </Filters>
 </template>

@@ -98,10 +98,25 @@ class Student extends Model
     #[Scope]
     protected function minorenne(Builder $query, bool $minor = true): void
     {
-        $cutoff = today()->subYears(self::ADULT_AGE);
-
         $minor
-            ? $query->whereDate('data_nascita', '>', $cutoff)
-            : $query->whereDate('data_nascita', '<=', $cutoff);
+            ? $query->etaTra(null, self::ADULT_AGE - 1)
+            : $query->etaTra(self::ADULT_AGE, null);
+    }
+
+    /**
+     * Students aged from $min to $max years today, both included; either end
+     * may be null. Students without a birth date match no range.
+     */
+    #[Scope]
+    protected function etaTra(Builder $query, ?int $min, ?int $max): void
+    {
+        if ($min !== null) {
+            // Aged $min or more: born at least $min years ago
+            $query->whereDate('data_nascita', '<=', today()->subYears($min));
+        }
+        if ($max !== null) {
+            // Aged $max or less: not yet $max + 1
+            $query->whereDate('data_nascita', '>', today()->subYears($max + 1));
+        }
     }
 }
