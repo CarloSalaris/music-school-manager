@@ -109,6 +109,13 @@ const enrollmentsService: ServiceInterface = {
         },
       ],
     },
+    {
+      field: "data_inizio",
+      label: "Data di inizio",
+      type: "dateRange",
+      default: [null, null],
+      advanced: true,
+    },
   ],
 
   sortBy: ["student_id", "ASC"],

@@ -21,6 +21,7 @@ const DEFAULT_RELATIVE: Record<FilterType, FilterRelative> = {
   text: "contains",
   select: "equals",
   dateRange: "between",
+  numberRange: "range",
 };
 
 const isFilled = (value: FilterValue): boolean =>
@@ -32,8 +33,9 @@ const relativeOf = (config: FilterConfig): FilterRelative =>
   config.defaultRelative ?? DEFAULT_RELATIVE[config.type ?? "text"];
 
 // Copy range defaults so the store never mutates the service config's array.
+// The cast: a copy keeps the pair's type, which TS can't follow through a spread
 const cloneValue = (value: FilterValue): FilterValue =>
-  Array.isArray(value) ? [value[0], value[1]] : value;
+  Array.isArray(value) ? ([...value] as FilterValue) : value;
 
 interface FiltersState {
   configs: Record<string, FilterConfig[]>;
@@ -98,11 +100,12 @@ export const useFiltersStore = defineStore("FiltersStore", {
     ): string[] {
       const matches = (this.configs[model] ?? []).filter((config) => {
         const raw = query[config.field];
-        if (typeof raw !== "string" || config.type === "dateRange")
-          return false;
+        if (typeof raw !== "string") return false;
+        const type = config.type ?? "text";
         return (
-          config.type !== "select" ||
-          (config.options ?? []).some((option) => option.value === raw)
+          type === "text" ||
+          (type === "select" &&
+            (config.options ?? []).some((option) => option.value === raw))
         );
       });
 

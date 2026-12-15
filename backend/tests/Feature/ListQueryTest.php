@@ -3,12 +3,13 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Models\Enrollment;
 use App\Models\Student;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
-/** HandlesListQuery, exercised through the students list. */
+/** HandlesListQuery, exercised through the students list (dates: the enrollments list). */
 class ListQueryTest extends TestCase
 {
     use RefreshDatabase;
@@ -51,14 +52,41 @@ class ListQueryTest extends TestCase
 
     public function test_between_accepts_an_open_ended_range(): void
     {
-        $older = $this->student('Mario', 'Rossi', ['data_nascita' => '1990-05-01']);
-        $younger = $this->student('Luca', 'Bianchi', ['data_nascita' => '2010-05-01']);
+        $older = Enrollment::factory()->create(['data_inizio' => '2024-09-01']);
+        $newer = Enrollment::factory()->create(['data_inizio' => '2025-09-01']);
 
-        $until = $this->list(['data_nascita' => $this->filter([null, '2000-12-31'], 'between')]);
-        $from = $this->list(['data_nascita' => $this->filter(['2001-01-01', null], 'between')]);
+        $until = $this->list(['data_inizio' => $this->filter([null, '2025-08-31'], 'between')], [], 'enrollments');
+        $from = $this->list(['data_inizio' => $this->filter(['2025-09-01', null], 'between')], [], 'enrollments');
 
         $this->assertSame([$older->id], $this->ids($until));
-        $this->assertSame([$younger->id], $this->ids($from));
+        $this->assertSame([$newer->id], $this->ids($from));
+    }
+
+    public function test_range_includes_both_ends(): void
+    {
+        $this->travelTo('2026-06-01');
+        $eight = $this->student('Anna', 'A', ['data_nascita' => '2018-06-01']); // 8 today
+        $twelve = $this->student('Bruno', 'B', ['data_nascita' => '2013-06-02']); // 12, 13 tomorrow
+        $this->student('Carla', 'C', ['data_nascita' => '2013-06-01']); // 13 today
+        $this->student('Dario', 'D', ['data_nascita' => '2018-06-02']); // 7, 8 tomorrow
+
+        $response = $this->list(['eta' => $this->filter(['8', '12'], 'range')]);
+
+        $this->assertEqualsCanonicalizing([$eight->id, $twelve->id], $this->ids($response));
+    }
+
+    public function test_range_accepts_an_open_end_and_skips_unknown_ages(): void
+    {
+        $this->travelTo('2026-06-01');
+        $child = $this->student('Anna', 'A', ['data_nascita' => '2018-06-01']);
+        $adult = $this->student('Bruno', 'B', ['data_nascita' => '1990-01-01']);
+        $this->student('Carla', 'C', ['data_nascita' => null]);
+
+        $upTo = $this->list(['eta' => $this->filter([null, '17'], 'range')]);
+        $from = $this->list(['eta' => $this->filter(['18', null], 'range')]);
+
+        $this->assertSame([$child->id], $this->ids($upTo));
+        $this->assertSame([$adult->id], $this->ids($from));
     }
 
     public function test_derived_filter_uses_the_model_scope(): void
@@ -86,11 +114,16 @@ class ListQueryTest extends TestCase
 
     public function test_rejects_malformed_values(): void
     {
-        $this->list(['data_nascita' => $this->filter(['2020-13-45', null], 'between')])
-            ->assertJsonValidationErrors(['filters.data_nascita' => 'Valore del filtro non valido.']);
+        $this->list(['data_inizio' => $this->filter(['2020-13-45', null], 'between')], [], 'enrollments')
+            ->assertJsonValidationErrors(['filters.data_inizio' => 'Valore del filtro non valido.']);
 
-        $this->list(['data_nascita' => $this->filter('2020-01-01', 'between')])
-            ->assertJsonValidationErrors('filters.data_nascita');
+        $this->list(['data_inizio' => $this->filter('2020-01-01', 'between')], [], 'enrollments')
+            ->assertJsonValidationErrors('filters.data_inizio');
+
+        foreach ([['-1', null], ['8.5', null], [null, 'dieci'], [null, '1000'], '12'] as $range) {
+            $this->list(['eta' => $this->filter($range, 'range')])
+                ->assertJsonValidationErrors('filters.eta');
+        }
 
         $this->list(['is_minorenne' => $this->filter('forse', 'equals')])
             ->assertJsonValidationErrors('filters.is_minorenne');
@@ -155,7 +188,7 @@ class ListQueryTest extends TestCase
         ];
     }
 
-    private function list(array|string $filters, array $query = []): TestResponse
+    private function list(array|string $filters, array $query = [], string $path = 'students'): TestResponse
     {
         // As the frontend sends it: a null (open end of a range) travels as ""
         if (is_array($filters)) {
@@ -165,7 +198,7 @@ class ListQueryTest extends TestCase
         }
         $query['filters'] = $filters;
 
-        return $this->getJson('/api/students?'.http_build_query($query));
+        return $this->getJson("/api/{$path}?".http_build_query($query));
     }
 
     /** @return list<int> */

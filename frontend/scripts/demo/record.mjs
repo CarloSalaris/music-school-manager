@@ -133,9 +133,12 @@ await reloadsList(() => click(page.getByRole("button", { name: "Reimposta" })));
 await pause(600);
 await click(page.getByRole("button", { name: /Filtri avanzati/ }));
 await pause(500);
-await click(page.getByLabel("Under 18"));
+// Exact: "Fascia d'età" contains "età" too
+await click(page.getByLabel("Età", { exact: true }));
 await pause(400);
-await reloadsList(() => click(page.getByRole("option", { name: "No" })));
+await reloadsList(() =>
+  click(page.getByRole("option", { name: "Maggiorenni" })),
+);
 await pause(1200);
 await shot("demo-list");
 

@@ -50,7 +50,11 @@ class StudentController extends CrudController
                     $this->booleanValue($value, 'is_minorenne'),
                 ),
             ],
-            'data_nascita' => ['columns' => ['data_nascita'], 'relative' => 'between'],
+            // Derived from data_nascita: [min, max] years, ends included
+            'eta' => [
+                'relative' => 'range',
+                'apply' => fn (Builder $query, array $range) => $query->etaTra(...$range),
+            ],
         ];
     }
 

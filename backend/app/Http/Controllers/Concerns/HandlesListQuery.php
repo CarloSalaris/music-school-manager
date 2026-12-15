@@ -26,13 +26,13 @@ trait HandlesListQuery
 
     /**
      * Filterable fields, keyed by the field name the frontend sends.
-     * - relative: the operator the field accepts (contains | equals | between)
+     * - relative: the operator the field accepts (contains | equals | between | range)
      * - columns:  DB columns matched with OR (e.g. search over nome + cognome)
      * - apply:    alternative to columns for derived fields (e.g. a model scope);
      *             receives the query and the validated value
      *
      * @return array<string, array{
-     *     relative: 'contains'|'equals'|'between',
+     *     relative: 'contains'|'equals'|'between'|'range',
      *     columns?: list<string>,
      *     apply?: callable(Builder, mixed): void
      * }>
@@ -75,7 +75,8 @@ trait HandlesListQuery
             match ($definition['relative']) {
                 'contains' => $this->whereContains($query, $columns, $value),
                 'equals' => $query->whereAny($columns, '=', $value),
-                'between' => $this->whereDateBetween($query, $columns, $value),
+                'between' => $this->whereRange($query, $columns, $value, 'whereDate'),
+                'range' => $this->whereRange($query, $columns, $value, 'where'),
             };
         }
 
@@ -154,15 +155,21 @@ trait HandlesListQuery
 
     /**
      * Checks the value shape required by the operator:
-     * contains → string, equals → scalar, between → [from, to] of "Y-m-d" or null.
+     * contains → string, equals → scalar, between → [from, to] of "Y-m-d" or
+     * null, range → [min, max] of whole numbers or null.
      */
     private function validatedValue(string $relative, mixed $value, string $field): mixed
     {
+        $isPair = is_array($value) && count($value) === 2;
+
         return match ($relative) {
             'contains' => is_string($value) ? $value : $this->invalidValue($field),
             'equals' => is_scalar($value) ? $value : $this->invalidValue($field),
-            'between' => is_array($value) && count($value) === 2
+            'between' => $isPair
                 ? array_map(fn ($date) => $this->parseDate($date, $field), array_values($value))
+                : $this->invalidValue($field),
+            'range' => $isPair
+                ? array_map(fn ($number) => $this->parseWholeNumber($number, $field), array_values($value))
                 : $this->invalidValue($field),
         };
     }
@@ -177,22 +184,25 @@ trait HandlesListQuery
         }
     }
 
-    /** Open-ended range: either end may be null. */
-    private function whereDateBetween(Builder $query, array $columns, array $range): void
+    /**
+     * Open-ended range, ends included: either end may be null. $where is the
+     * builder method comparing one end (whereDate for dates, where for numbers).
+     */
+    private function whereRange(Builder $query, array $columns, array $range, string $where): void
     {
         [$from, $to] = $range;
         if ($from === null && $to === null) {
             return;
         }
 
-        $query->where(function (Builder $query) use ($columns, $from, $to) {
+        $query->where(function (Builder $query) use ($columns, $from, $to, $where) {
             foreach ($columns as $column) {
-                $query->orWhere(function (Builder $query) use ($column, $from, $to) {
+                $query->orWhere(function (Builder $query) use ($column, $from, $to, $where) {
                     if ($from !== null) {
-                        $query->whereDate($column, '>=', $from);
+                        $query->{$where}($column, '>=', $from);
                     }
                     if ($to !== null) {
-                        $query->whereDate($column, '<=', $to);
+                        $query->{$where}($column, '<=', $to);
                     }
                 });
             }
@@ -211,6 +221,19 @@ trait HandlesListQuery
         }
 
         return $date;
+    }
+
+    /** 0 to 999 (ages, counts), as a number or a string of digits; "" is an open end */
+    private function parseWholeNumber(mixed $number, string $field): ?int
+    {
+        if ($number === null || $number === '') {
+            return null;
+        }
+        if (! (is_int($number) || is_string($number)) || ! preg_match('/^\d{1,3}$/', (string) $number)) {
+            $this->invalidValue($field);
+        }
+
+        return (int) $number;
     }
 
     private function invalidValue(string $field): never

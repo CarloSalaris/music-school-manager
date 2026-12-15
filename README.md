@@ -31,7 +31,7 @@ Current:
 - Full CRUD for Students, Teachers (with the instruments they teach), Instruments and Enrollments (a student learning an instrument with a teacher)
 - Paginated, sortable data table
 - Students list showing each student's age, minors flagged, and the referente's contacts (a parent, a guardian, a support administrator) when the school contacts them instead
-- List filters (always visible + collapsible advanced panel: text, select, date range), declared per entity and whitelisted on the backend
+- List filters (always visible + collapsible advanced panel: text, select, date range, number range such as an age band), declared per entity and whitelisted on the backend
 - Dashboard with live student stats; its counters deep-link to the pre-filtered list
 - Modal-driven forms with centralized submit/delete handling
 - Dirty tracking: changed fields highlighted while editing, "Conferma" enabled only after a change, unsaved-changes warning on close

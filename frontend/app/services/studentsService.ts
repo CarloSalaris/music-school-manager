@@ -81,24 +81,25 @@ const studentsService: ServiceInterface = {
     },
     {
       field: "is_minorenne",
-      label: "Under 18", // TODO: invert the logic (18+)
+      label: "Età",
       type: "select",
       options: [
         {
-          label: "Sì",
+          label: "<18",
           value: "1",
         },
         {
-          label: "No",
+          label: ">18",
           value: "0",
         },
       ],
       advanced: true,
     },
     {
-      field: "data_nascita",
-      label: "Data di nascita",
-      type: "dateRange",
+      // Years, both ends included; students without a birth date never match
+      field: "eta",
+      label: "Fascia d'età",
+      type: "numberRange",
       default: [null, null],
       advanced: true,
     },

@@ -36,7 +36,7 @@
         show-icon
         show-button-bar
         fluid
-        @update:model-value="onRangeChange(0, $event)"
+        @update:model-value="setRangeEnd(0, toIsoDate($event))"
       />
       <DatePicker
         :model-value="parseIsoDate(range[1])"
@@ -47,7 +47,31 @@
         show-icon
         show-button-bar
         fluid
-        @update:model-value="onRangeChange(1, $event)"
+        @update:model-value="setRangeEnd(1, toIsoDate($event))"
+      />
+    </div>
+
+    <!-- InputNumber updates its model on blur: follow the typing through @input -->
+    <div v-else-if="type === 'numberRange'" class="flex gap-2">
+      <InputNumber
+        :input-id="inputId"
+        :model-value="range[0]"
+        :min="0"
+        :max="999"
+        :use-grouping="false"
+        placeholder="Da"
+        fluid
+        @input="setRangeEnd(0, $event.value, { debounced: true })"
+      />
+      <InputNumber
+        :model-value="range[1]"
+        :min="0"
+        :max="999"
+        :use-grouping="false"
+        :aria-label="`${config.label} (fino a)`"
+        placeholder="A"
+        fluid
+        @input="setRangeEnd(1, $event.value, { debounced: true })"
       />
     </div>
   </FormGroup>
@@ -87,10 +111,11 @@ const range = computed(() =>
   Array.isArray(value.value) ? value.value : [null, null],
 );
 
-// Range ends are stored as local "YYYY-MM-DD" strings (see utils/dates)
-function onRangeChange(index, date) {
+// One end of a range: a date as a local "YYYY-MM-DD" string (see utils/dates),
+// a number as it is
+function setRangeEnd(index, end, options) {
   const next = [...range.value];
-  next[index] = toIsoDate(date);
-  setValue(props.field, next);
+  next[index] = end;
+  setValue(props.field, next, options);
 }
 </script>

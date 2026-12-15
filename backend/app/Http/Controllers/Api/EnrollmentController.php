@@ -59,6 +59,7 @@ class EnrollmentController extends CrudController
             'instrument' => ['columns' => ['instrument_id'], 'relative' => 'equals'],
             'teacher' => ['columns' => ['teacher_id'], 'relative' => 'equals'],
             'attivo' => ['columns' => ['attivo'], 'relative' => 'equals'],
+            'data_inizio' => ['columns' => ['data_inizio'], 'relative' => 'between'],
         ];
     }
 
