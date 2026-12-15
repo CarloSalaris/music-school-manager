@@ -22,9 +22,10 @@ const enrollmentsService: ServiceInterface = {
     columns: [
       {
         label: "Allievo",
-        field: "student",
+        // A plain value, not the student object: groupBy compares it row by row
+        field: "student_id",
         sortable: true,
-        // Opens the student (with the parents' contacts) over the list
+        // Opens the student (with the referente's contacts) over the list
         link: true,
         format: (row: Row) => fullName(row.student),
       },
@@ -57,6 +58,8 @@ const enrollmentsService: ServiceInterface = {
         align: "center",
       },
     ],
+    // Sorted by student, a student's enrollments share one "Allievo" cell
+    groupBy: "student_id",
   },
 
   // Laid out by components/Filters/FiltersEnrollments.vue
@@ -78,6 +81,14 @@ const enrollmentsService: ServiceInterface = {
       label: "Insegnante",
       type: "select",
       lookup: "teachers",
+      // Only who teaches the chosen instrument, as in the enrollment form
+      optionsFilter: (teacher, valueOf) => {
+        const instrument = valueOf("instrument");
+        return (
+          instrument === null ||
+          (teacher.instrument_ids as number[]).includes(instrument as number)
+        );
+      },
       // An insegnante sees only their own
       excludedRoles: ["insegnante"],
     },
@@ -100,7 +111,7 @@ const enrollmentsService: ServiceInterface = {
     },
   ],
 
-  sortBy: ["data_inizio", "DESC"],
+  sortBy: ["student_id", "ASC"],
   perPage: 50,
 
   fields: [

@@ -33,9 +33,11 @@
         row-hover
         selection-mode="single"
         :rows-per-page-options="[10, 25, 50]"
+        :row-group-mode="groupBy ? 'rowspan' : undefined"
+        :group-rows-by="groupBy"
         :loading="loading"
         paginator-template="CurrentPageReport FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink RowsPerPageDropdown"
-        current-page-report-template="Visualizzazione {first}–{last} di {totalRecords}"
+        current-page-report-template="Visualizzazione {first}-{last} di {totalRecords}"
         @page="onPage"
         @sort="onSort"
         @row-select="emit('row-click', $event.data)"
@@ -142,6 +144,14 @@ const {
   activateEventListener,
   deactivateEventListener,
 } = useList(props.service);
+
+// Rows of one record (e.g. a student's enrollments) share its cell only while
+// the list is sorted by it: in any other order they aren't next to each other
+const groupBy = computed(() =>
+  listConfig.groupBy && currentSort.value === listConfig.groupBy
+    ? listConfig.groupBy
+    : undefined,
+);
 
 // DataTable is lazy: paging and sorting are delegated to the server via useList
 function onPage(event: DataTablePageEvent) {

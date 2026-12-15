@@ -50,7 +50,7 @@ function onEdit(row) {
 
 // The student column is a link: their record opens over the list
 function onCellClick({ field, row }) {
-  if (field !== "student") return;
+  if (field !== "student_id") return;
   modal.open({
     title: "$$ allievo",
     service: studentsService,
