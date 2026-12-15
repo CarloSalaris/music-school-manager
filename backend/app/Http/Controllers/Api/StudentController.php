@@ -6,6 +6,7 @@ use App\Http\Controllers\CrudController;
 use App\Http\Requests\StudentRequest;
 use App\Models\Student;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 
@@ -25,6 +26,12 @@ class StudentController extends CrudController
     protected function query(): Builder
     {
         return Student::query()->visibleTo(request()->user());
+    }
+
+    /** @param  Student  $record */
+    protected function present(Model $record): Model
+    {
+        return $record->hidePrivateFrom(request()->user());
     }
 
     protected function defaultSort(): string

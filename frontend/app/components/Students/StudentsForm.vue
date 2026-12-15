@@ -55,7 +55,9 @@
           show-icon
         />
       </FormGroup>
+      <!-- Whoever only reads students doesn't get it from the API (Student::PRIVATE_FIELDS) -->
       <FormGroup
+        v-if="!modalStore.readonly"
         label="Codice fiscale"
         input-id="students-codice-fiscale"
         :error="errors.codice_fiscale?.[0]"

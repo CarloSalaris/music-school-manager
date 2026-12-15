@@ -1,43 +1,46 @@
 <template>
-  <div class="p-2">
-    <form ref="formEl" @submit.prevent="onConfirm">
+  <!-- Only the fields scroll, so the footer stays in view under a form taller
+       than the dialog (useModal makes the dialog's content a flex column) -->
+  <form ref="formEl" class="flex flex-col min-h-0" @submit.prevent="onConfirm">
+    <!-- p-2: room for the focus rings, which the scrolling area would clip -->
+    <div class="min-h-0 overflow-y-auto p-2">
       <!-- Inner form component, loaded dynamically. A disabled fieldset
            disables every native input inside it, for read-only modals -->
       <fieldset :disabled="modalConfig.readonly" class="min-w-0">
         <component :is="resolvedComponent" />
       </fieldset>
+    </div>
 
-      <!-- Footer with actions -->
-      <div
-        v-if="modalConfig.showFooter"
-        class="flex items-center justify-between gap-2 pt-4 mt-4 border-t border-surface-200 dark:border-surface-700"
-      >
-        <!-- Delete button (left) -->
-        <div>
-          <Button
-            v-if="showDelete"
-            type="button"
-            label="Elimina"
-            icon="pi pi-trash"
-            severity="danger"
-            outlined
-            :disabled="loading"
-            @click="onDelete"
-          />
-        </div>
-
-        <!-- Submit button (right) -->
-        <div class="flex gap-2">
-          <Button
-            type="submit"
-            :label="modalConfig.confirmText"
-            :loading="loading"
-            :disabled="!canSubmit"
-          />
-        </div>
+    <!-- Footer with actions -->
+    <div
+      v-if="modalConfig.showFooter"
+      class="flex items-center justify-between gap-2 pt-4 mt-2 mx-2 mb-2 border-t border-surface-200 dark:border-surface-700"
+    >
+      <!-- Delete button (left) -->
+      <div>
+        <Button
+          v-if="showDelete"
+          type="button"
+          label="Elimina"
+          icon="pi pi-trash"
+          severity="danger"
+          outlined
+          :disabled="loading"
+          @click="onDelete"
+        />
       </div>
-    </form>
-  </div>
+
+      <!-- Submit button (right) -->
+      <div class="flex gap-2">
+        <Button
+          type="submit"
+          :label="modalConfig.confirmText"
+          :loading="loading"
+          :disabled="!canSubmit"
+        />
+      </div>
+    </div>
+  </form>
 </template>
 
 <script setup lang="ts">

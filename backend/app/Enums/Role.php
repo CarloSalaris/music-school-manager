@@ -23,6 +23,15 @@ enum Role: string
         };
     }
 
+    /**
+     * Reaches only the students of their own active enrollments, and not
+     * their private data (Enrollment::visibleTo, Student::hidePrivateFrom)
+     */
+    public function seesOnlyOwnStudents(): bool
+    {
+        return $this === self::Insegnante;
+    }
+
     /** @return list<string> "<resource>.<action>", action: view, create, update, delete */
     public function permissions(): array
     {
@@ -42,8 +51,7 @@ enum Role: string
                 'enrollments.view', 'enrollments.create', 'enrollments.update',
                 'instruments.view', 'instruments.create', 'instruments.update',
             ],
-            // Read only, and scoped to their own active enrollments and those
-            // students (Enrollment::visibleTo, Student::visibleTo)
+            // Read only, and scoped to their own students (seesOnlyOwnStudents)
             self::Insegnante => [
                 'students.view',
                 'enrollments.view',

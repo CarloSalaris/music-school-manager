@@ -127,13 +127,22 @@ trait HandlesListQuery
         }
     }
 
+    /**
+     * Last step before a record goes into a response, list or single: the
+     * place to hide fields a role may not read (see StudentController)
+     */
+    protected function present(Model $record): Model
+    {
+        return $record;
+    }
+
     protected function paginatedResponse(Builder $query, Request $request): JsonResponse
     {
         $perPage = min(max((int) $request->query('limit', 50), 1), self::MAX_PER_PAGE);
         $page = $query->paginate($perPage);
 
         return response()->json([
-            'data' => $page->items(),
+            'data' => array_map(fn (Model $record) => $this->present($record), $page->items()),
             'pagination' => [
                 'total' => $page->total(),
                 'per_page' => $page->perPage(),

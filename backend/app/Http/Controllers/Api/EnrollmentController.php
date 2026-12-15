@@ -6,6 +6,7 @@ use App\Http\Controllers\CrudController;
 use App\Http\Requests\EnrollmentRequest;
 use App\Models\Enrollment;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class EnrollmentController extends CrudController
 {
@@ -29,6 +30,14 @@ class EnrollmentController extends CrudController
         return Enrollment::query()
             ->visibleTo(request()->user())
             ->with(['student', 'instrument', 'teacher.instruments']);
+    }
+
+    /** @param  Enrollment  $record */
+    protected function present(Model $record): Model
+    {
+        $record->student->hidePrivateFrom(request()->user());
+
+        return $record;
     }
 
     protected function defaultSort(): string

@@ -77,7 +77,7 @@
           <template v-else-if="column.link" #body="{ data }">
             <button
               type="button"
-              class="text-left text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary rounded-sm"
+              class="text-left text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary rounded-sm cursor-pointer"
               @click="emit('cell-click', { field: column.field, row: data })"
             >
               {{ column.format ? column.format(data) : data[column.field] }}

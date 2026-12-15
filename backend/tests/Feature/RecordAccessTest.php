@@ -56,6 +56,24 @@ class RecordAccessTest extends TestCase
         $this->getJson("/api/students/{$this->others->student_id}")->assertNotFound();
     }
 
+    public function test_they_never_receive_a_students_documents_or_address(): void
+    {
+        // Where the student is in each response: list, record, enrollment list, enrollment
+        $responses = [
+            'data.0' => $this->getJson('/api/students'),
+            'data' => $this->getJson("/api/students/{$this->mine->student_id}"),
+            'data.0.student' => $this->getJson('/api/enrollments'),
+            'data.student' => $this->getJson("/api/enrollments/{$this->mine->id}"),
+        ];
+
+        foreach ($responses as $path => $response) {
+            $response->assertOk()->assertJsonPath("$path.id", $this->mine->student_id);
+            foreach (Student::PRIVATE_FIELDS as $field) {
+                $response->assertJsonMissingPath("$path.$field");
+            }
+        }
+    }
+
     public function test_they_reach_only_their_active_enrollments(): void
     {
         $this->getJson('/api/enrollments')->assertOk()->assertJsonPath('data.*.id', [$this->mine->id]);
@@ -78,5 +96,11 @@ class RecordAccessTest extends TestCase
 
         $this->getJson('/api/students')->assertOk()->assertJsonCount(Student::count(), 'data');
         $this->getJson('/api/enrollments')->assertOk()->assertJsonCount(3, 'data');
+        $this->getJson("/api/students/{$this->mine->student_id}")
+            ->assertOk()
+            ->assertJsonStructure(['data' => Student::PRIVATE_FIELDS]);
+        $this->getJson("/api/enrollments/{$this->mine->id}")
+            ->assertOk()
+            ->assertJsonStructure(['data' => ['student' => Student::PRIVATE_FIELDS]]);
     }
 }

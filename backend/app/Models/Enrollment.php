@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\Role;
 use Database\Factories\EnrollmentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -52,15 +51,15 @@ class Enrollment extends Model
     }
 
     /**
-     * The enrollments a user may reach: all of them, except for an insegnante,
-     * who reaches their own active ones (an ended one is history, and with it
-     * the student's data). The rule of record-level access: Student::visibleTo
-     * follows it.
+     * The enrollments a user may reach: all of them, except for a role that
+     * sees only its own students (an insegnante), who reaches their own active
+     * ones (an ended one is history, and with it the student's data). The rule
+     * of record-level access: Student::visibleTo follows it.
      */
     #[Scope]
     protected function visibleTo(Builder $query, User $user): void
     {
-        if ($user->role !== Role::Insegnante) {
+        if (! $user->role->seesOnlyOwnStudents()) {
             return;
         }
 

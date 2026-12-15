@@ -41,8 +41,10 @@ its form request, the default sort and the filter/sort whitelists.
   `GET` with filters in the query string (`filters[field][value]`), which
   Laravel parses into the same array a JSON body would give. Rejected: `POST`
   for searching, which hides a read behind a write verb.
-- **No API Resources yet.** The model's JSON is the response. A Resource
-  becomes worth its extra file when a role must see fewer fields.
+- **No API Resources yet.** The model's JSON is the response. A role that
+  must see fewer fields gets the same shape with fewer keys: the
+  controller's `present()` hides them (`makeHidden`). A Resource becomes worth
+  its extra file when the response's shape must differ from the model's.
 - **Strict models outside production.** A validated field missing from
   `$fillable`, a lazy-loaded relation or an unselected column throws during
   development instead of failing silently.
@@ -174,6 +176,13 @@ the students of those enrollments, with the parents' contacts.
 - **Active enrollments only.** When an enrollment ends, the teacher loses
   that student and their contacts: they need them to teach, not afterwards.
   An account not linked to a teacher record yet reaches nothing.
+- **Contacts, not documents.** Within their own students, a teacher gets the
+  contacts and the birth date (the age matters for teaching) but not the
+  codice fiscale or the home address (`Student::PRIVATE_FIELDS`). The
+  controllers hide them in `present()`, the last step of every response, the
+  student nested in an enrollment included; the form doesn't show them in
+  read-only mode. Rejected: hiding them in the frontend, which still sends
+  them to the browser.
 - **Read only, with the same screens.** The insegnante gets `.view`
   permissions only, and the frontend opens the same form in a read-only
   modal (a disabled `<fieldset>`, no footer) instead of a second set of

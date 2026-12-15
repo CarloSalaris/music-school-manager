@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\Role;
 use Database\Factories\StudentFactory;
 use Illuminate\Database\Eloquent\Attributes\Appends;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -38,6 +37,9 @@ class Student extends Model
 
     public const ADULT_AGE = 18;
 
+    /** Read only by the office (hidePrivateFrom) */
+    public const PRIVATE_FIELDS = ['codice_fiscale', 'indirizzo', 'citta', 'cap'];
+
     /** @return array<string, string> */
     protected function casts(): array
     {
@@ -67,9 +69,21 @@ class Student extends Model
     #[Scope]
     protected function visibleTo(Builder $query, User $user): void
     {
-        if ($user->role === Role::Insegnante) {
+        if ($user->role->seesOnlyOwnStudents()) {
             $query->whereHas('enrollments', fn (Builder $enrollments) => $enrollments->visibleTo($user));
         }
+    }
+
+    /**
+     * Drops the documents and the home address from this record's JSON for a
+     * role that sees only its own students: teaching needs the contacts and
+     * the age, not those. Same response shape, fewer keys.
+     */
+    public function hidePrivateFrom(User $user): static
+    {
+        return $user->role->seesOnlyOwnStudents()
+            ? $this->makeHidden(self::PRIVATE_FIELDS)
+            : $this;
     }
 
     /**

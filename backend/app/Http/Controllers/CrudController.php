@@ -17,7 +17,8 @@ use Illuminate\Support\Facades\Gate;
  * The five actions of `Route::apiResource` for one model. A concrete
  * controller only declares the model, its form request and the list
  * whitelists (filterable/sortable, from HandlesListQuery). Every action is
- * authorized by the model's policy before it validates or touches data.
+ * authorized by the model's policy before it validates or touches data, and
+ * every record it returns goes through present().
  */
 abstract class CrudController extends Controller
 {
@@ -60,7 +61,7 @@ abstract class CrudController extends Controller
         $record = $this->find($id);
         Gate::authorize('view', $record);
 
-        return response()->json(['data' => $record]);
+        return response()->json(['data' => $this->present($record)]);
     }
 
     public function store(): JsonResponse
@@ -73,7 +74,7 @@ abstract class CrudController extends Controller
 
         // Reloaded through query(): the response is what show() returns, with
         // the columns' DB defaults and the eager-loaded relations
-        return response()->json(['data' => $this->find($record->getKey())], 201);
+        return response()->json(['data' => $this->present($this->find($record->getKey()))], 201);
     }
 
     public function update(string $id): JsonResponse
@@ -84,7 +85,7 @@ abstract class CrudController extends Controller
         $data = $this->validated();
         DB::transaction(fn () => $this->save($record, $data));
 
-        return response()->json(['data' => $this->find($id)]);
+        return response()->json(['data' => $this->present($this->find($id))]);
     }
 
     public function destroy(string $id): JsonResponse|Response

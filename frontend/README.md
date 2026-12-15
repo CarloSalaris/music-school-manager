@@ -91,7 +91,10 @@ files, and see the section linked in each step for the details.
    Create and update write through `save()`, inside a transaction: override it
    to save relations too, as `TeacherController` syncs a many-to-many from
    `instrument_ids`. Their response is reloaded through `query()`, so it has
-   the same shape as `show`. A delete the database refuses (a foreign key
+   the same shape as `show`. Every record returned, the list's included,
+   goes through `present()`: override it to hide fields a role may not
+   read, as `StudentController` does for the insegnante
+   (`Student::hidePrivateFrom`). A delete the database refuses (a foreign key
    still points at the record) answers 409 with an Italian `error`.
 4. Permissions (see [Login and permissions](#login-and-permissions)): give
    the roles `teachers.view` / `.create` / `.update` / `.delete` in
@@ -537,6 +540,8 @@ const onEdit = (row) =>
 What the modal does for you:
 
 - the first field of the form gets the focus when the dialog opens;
+- a form taller than the dialog scrolls on its own, and the footer with the
+  buttons stays in view under it;
 - submit sends only declared fields; on success it shows "Salvato" and closes;
 - a 422 puts Laravel's `errors` in `useModalStore().error`, shown under each field
   until that field is edited; any other error becomes a toast;
@@ -742,7 +747,10 @@ the frontend only hides what the role can't use:
 
 **Which records** a role reaches is up to the API, not the frontend: an
 `insegnante` gets only their own active enrollments and those students, in
-the lists, the dashboard counts and the lookups alike. The pages need no
+the lists, the dashboard counts and the lookups alike, and without the
+codice fiscale and the address (a read-only `StudentsForm` has no codice
+fiscale field).
+The pages need no
 check of their own; filters that make no sense for a role (an insegnante
 filtering by teacher) are hidden with `excludedRoles`.
 
