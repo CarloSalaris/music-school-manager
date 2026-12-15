@@ -111,6 +111,9 @@ export const useModal = () => {
       closable: false,
       closeOnEscape: false,
       style: { width: sizeToWidth(modalConfig.size) },
+      // A flex column, so GlobalModal scrolls the fields and keeps its footer
+      // in view; the content alone would scroll the footer away with them
+      pt: { content: { class: "flex flex-col" } },
     };
 
     // Open the dialog
