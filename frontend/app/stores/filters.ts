@@ -37,6 +37,22 @@ const relativeOf = (config: FilterConfig): FilterRelative =>
 const cloneValue = (value: FilterValue): FilterValue =>
   Array.isArray(value) ? ([...value] as FilterValue) : value;
 
+/** The value a URL param gives a filter, or undefined when it can't take one */
+const fromQuery = (
+  config: FilterConfig,
+  raw: string | null | (string | null)[] | undefined,
+): FilterValue | undefined => {
+  if (typeof raw !== "string") return undefined;
+  const type = config.type ?? "text";
+  if (type === "text") return raw;
+  if (type !== "select") return undefined;
+  // A lookup lists records, maybe not loaded yet: any id, as a number like its options
+  if (config.lookup) return /^\d+$/.test(raw) ? Number(raw) : undefined;
+  return config.options?.some((option) => option.value === raw)
+    ? raw
+    : undefined;
+};
+
 interface FiltersState {
   configs: Record<string, FilterConfig[]>;
   values: Record<string, Record<string, FilterValue>>;
@@ -89,8 +105,8 @@ export const useFiltersStore = defineStore("FiltersStore", {
     /**
      * Applies filter values coming from URL query params (e.g. a dashboard
      * link to `/students?attivo=0`) on top of the defaults. Only scalar
-     * filters are supported, and a select value must be one of its static
-     * options (a lookup select has none); anything else is ignored.
+     * filters are supported: a select value must be one of its static
+     * options, or a record id for a lookup select; anything else is ignored.
      *
      * @returns the query keys that were consumed (empty → nothing changed)
      */
@@ -98,21 +114,14 @@ export const useFiltersStore = defineStore("FiltersStore", {
       model: string,
       query: Record<string, string | null | (string | null)[]>,
     ): string[] {
-      const matches = (this.configs[model] ?? []).filter((config) => {
-        const raw = query[config.field];
-        if (typeof raw !== "string") return false;
-        const type = config.type ?? "text";
-        return (
-          type === "text" ||
-          (type === "select" &&
-            (config.options ?? []).some((option) => option.value === raw))
-        );
-      });
-
-      for (const config of matches) {
-        this.setFilter(model, config.field, query[config.field] as string);
+      const consumed: string[] = [];
+      for (const config of this.configs[model] ?? []) {
+        const value = fromQuery(config, query[config.field]);
+        if (value === undefined) continue;
+        this.setFilter(model, config.field, value);
+        consumed.push(config.field);
       }
-      return matches.map((config) => config.field);
+      return consumed;
     },
 
     setFilter(model: string, field: string, value: FilterValue) {

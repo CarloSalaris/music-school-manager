@@ -43,11 +43,10 @@ class UserRequest extends FormRequest
                 'min:8',
                 'confirmed',
             ],
-            // The teacher record of an insegnante account, one account per record
+            // The teacher record of whoever teaches, any role, one account per record
             'teacher_id' => [
                 'nullable',
                 'integer',
-                Rule::prohibitedIf($this->input('role') !== Role::Insegnante->value),
                 'exists:teachers,id',
                 Rule::unique('users')->ignore($this->route('user')),
             ],
@@ -80,9 +79,10 @@ class UserRequest extends FormRequest
                 unset($data['password']);
             }
 
-            // The link decides which students a teacher sees: nobody moves
-            // or drops their own, whatever they send
-            if ($this->editsSelf()) {
+            // The link decides which students an insegnante sees: only who
+            // sets everyone's (an admin) sets their own, which grants an admin
+            // nothing; anyone else keeps theirs, whatever they send
+            if ($this->editsSelf() && ! $this->user()->hasPermission('users.update')) {
                 unset($data['teacher_id']);
             }
         }
@@ -98,7 +98,6 @@ class UserRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'teacher_id.prohibited' => 'Solo un account insegnante ha una scheda insegnante.',
             'teacher_id.unique' => 'Questa scheda insegnante è già collegata a un altro account.',
         ];
     }

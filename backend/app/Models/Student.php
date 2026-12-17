@@ -91,6 +91,17 @@ class Student extends Model
             : $this;
     }
 
+    /** Students with (true) or without (false) an active enrollment */
+    #[Scope]
+    protected function conIscrizioneAttiva(Builder $query, bool $with = true): void
+    {
+        $active = fn (Builder $enrollments) => $enrollments->where('attivo', true);
+
+        $with
+            ? $query->whereHas('enrollments', $active)
+            : $query->whereDoesntHave('enrollments', $active);
+    }
+
     /**
      * Students under (true) or at/over (false) the adult age today.
      * Students without a birth date match neither.

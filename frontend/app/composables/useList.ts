@@ -19,21 +19,26 @@ export const useList = (service: ServiceInterface) => {
 
   // Register this model's filters (minus those hidden for the current role)
   const role = authStore.userRole;
+  const configs = service.filtersConfig({ role });
   filtersStore.initFilters(
     service.modelName,
-    service
-      .filtersConfig({ role })
-      .filter((config) => !config.excludedRoles?.includes(role)),
+    configs.filter((config) => !config.excludedRoles?.includes(role)),
   );
 
   // Deep links such as `/students?attivo=0` pre-set filters. The params are
   // consumed once and dropped from the URL, so a later manual filter change
-  // or a reload doesn't resurrect the stale link values.
+  // or a reload doesn't resurrect the stale link values. A hidden filter's
+  // param goes too: the same link serves every role, and it never applies.
   const route = useRoute();
-  const consumed = filtersStore.applyQuery(service.modelName, route.query);
-  if (consumed.length) {
+  const dropped = [
+    ...filtersStore.applyQuery(service.modelName, route.query),
+    ...configs
+      .filter((config) => config.excludedRoles?.includes(role))
+      .map((config) => config.field),
+  ];
+  if (Object.keys(route.query).some((key) => dropped.includes(key))) {
     const rest = Object.fromEntries(
-      Object.entries(route.query).filter(([key]) => !consumed.includes(key)),
+      Object.entries(route.query).filter(([key]) => !dropped.includes(key)),
     );
     useRouter().replace({ query: rest });
   }

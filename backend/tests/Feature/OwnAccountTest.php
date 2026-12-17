@@ -108,6 +108,19 @@ class OwnAccountTest extends TestCase
         $this->assertSame($own->id, $this->user->fresh()->teacher_id);
     }
 
+    public function test_an_admin_links_their_own_account_to_the_record_they_teach_with(): void
+    {
+        // A school's only admin may teach: nobody else could link them
+        $this->user->update(['role' => Role::Admin]);
+        $teacher = Teacher::factory()->create();
+
+        $this->save(['teacher_id' => $teacher->id])->assertOk();
+        $this->assertSame($teacher->id, $this->user->fresh()->teacher_id);
+
+        $this->save(['teacher_id' => null])->assertOk();
+        $this->assertNull($this->user->fresh()->teacher_id);
+    }
+
     public function test_changing_the_email_needs_the_current_password_and_a_free_address(): void
     {
         $other = User::factory()->create();

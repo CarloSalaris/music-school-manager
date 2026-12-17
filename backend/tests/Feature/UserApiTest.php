@@ -145,24 +145,20 @@ class UserApiTest extends TestCase
         $this->assertSame(Role::Admin, $user->fresh()->role);
     }
 
-    public function test_an_insegnante_account_is_linked_to_one_teacher_record(): void
+    public function test_an_account_of_any_role_is_linked_to_one_teacher_record(): void
     {
         $teacher = Teacher::factory()->create();
-        $insegnante = [...$this->payload(), 'role' => 'insegnante', 'teacher_id' => $teacher->id];
+        // Whoever teaches: an admin or the office may give lessons too
+        $teaching = [...$this->payload(), 'role' => 'segreteria', 'teacher_id' => $teacher->id];
 
-        $this->postJson('/api/users', $insegnante)
+        $this->postJson('/api/users', $teaching)
             ->assertCreated()
             ->assertJsonPath('data.teacher_id', $teacher->id);
 
         // One account per teacher record
-        $this->postJson('/api/users', [...$insegnante, 'email' => 'altro@scuola.test'])
+        $this->postJson('/api/users', [...$teaching, 'email' => 'altro@scuola.test', 'role' => 'insegnante'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['teacher_id' => 'Questa scheda insegnante è già collegata a un altro account.']);
-
-        // Only an insegnante account has one
-        $this->postJson('/api/users', [...$insegnante, 'email' => 'terzo@scuola.test', 'role' => 'segreteria'])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['teacher_id' => 'Solo un account insegnante ha una scheda insegnante.']);
     }
 
     public function test_destroy_deletes_another_user_but_never_the_signed_in_one(): void

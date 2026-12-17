@@ -65,6 +65,13 @@ class Enrollment extends Model
 
         $user->teacher_id === null
             ? $query->whereKey([]) // account not linked to a teacher record yet: nothing
-            : $query->where('teacher_id', $user->teacher_id)->where('attivo', true);
+            : $query->taughtBy($user->teacher_id);
+    }
+
+    /** What a teacher record teaches now: its active enrollments (also the dashboard's) */
+    #[Scope]
+    protected function taughtBy(Builder $query, int $teacherId): void
+    {
+        $query->where('teacher_id', $teacherId)->where('attivo', true);
     }
 }
