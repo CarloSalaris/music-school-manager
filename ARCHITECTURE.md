@@ -95,12 +95,19 @@ its own controller, form and list.
   `instrument_ids` that each `teachers` lookup option carries.
 - **Deletes restricted.** A student, instrument or teacher with enrollments
   can't be deleted (409, see above): deactivating them keeps the history.
-- **The account points to the teacher, not the other way round.** An
-  `insegnante` account has a `users.teacher_id` (unique, set to null if the
-  teacher record goes). A teacher record exists without an account, and the
-  account is what signs in. Only an admin sets the link, and `UserRequest`
-  drops `teacher_id` when you edit yourself: the link is what will decide
-  which students a teacher sees, so nobody moves their own.
+- **The account points to the teacher, not the other way round.** An account
+  that teaches has a `users.teacher_id` (unique, set to null if the teacher
+  record goes). A teacher record exists without an account, and the account
+  is what signs in. Only an admin sets the link, their own included (a
+  school's only admin may teach, and nobody else could link them; it grants
+  an admin nothing). `UserRequest` drops `teacher_id` when anyone else edits
+  themselves: the link decides which students an insegnante sees, so they
+  never move their own.
+- **Teaching is not a role.** Any account may have the link: in a small
+  school the director or the office often teach too. The role decides what
+  an account reaches, the link what it teaches: an admin with a teacher
+  record keeps the whole school and gets their own students on the
+  dashboard. Rejected: a role per combination ("admin who teaches").
 
 ## Login: session cookie, permissions from one enum
 
@@ -166,11 +173,12 @@ records. An insegnante reads (never writes) their own active enrollments and
 the students of those enrollments, with their referente's contacts.
 
 - **One rule, as model scopes.** `Enrollment::visibleTo($user)` holds the
-  rule, and `Student::visibleTo` follows it through the enrollments. The
-  controllers' `query()` applies it, so the list, the single record, the
-  dashboard counts and the students lookup all agree, and no endpoint can
-  forget it. Rejected: checking ownership in the policy's `view`, which
-  guards one record but not a list or a count.
+  rule (an insegnante: `taughtBy` their record), and `Student::visibleTo`
+  follows it through the enrollments. The controllers' `query()` applies it,
+  and the dashboard counts a teacher's students with the same `taughtBy`, so
+  the list, the single record, the dashboard and the students lookup all
+  agree, and no endpoint can forget it. Rejected: checking ownership in the
+  policy's `view`, which guards one record but not a list or a count.
 - **Missing, not forbidden.** Another teacher's student answers 404, like a
   record that doesn't exist: a 403 would confirm that the id is real.
 - **Active enrollments only.** When an enrollment ends, the teacher loses
@@ -209,6 +217,24 @@ the students of those enrollments, with their referente's contacts.
   band filter takes years and `Student::etaTra` turns them into birth-date
   bounds in SQL (no stored age to go stale). It replaced a birth-date range
   filter, which made the user do that sum.
+
+## Dashboard: one request, sections by role
+
+- **One endpoint, sections by who may read them.** `GET /dashboard` answers
+  with `school`, `checks` and `teaching`, each only for whoever may read it,
+  and the page shows what it receives without checking any role. Rejected:
+  one stats endpoint per resource (`/students/stats` was the first), which
+  makes a request per card and repeats the permission check in each.
+- **A number is a filtered list.** Each count uses the rule a list filter
+  uses (`Student::conIscrizioneAttiva`, `minorenne`, `Enrollment::taughtBy`),
+  and its counter links to that list with that filter, so the list shows as
+  many rows as the number said. That's why the checks are list filters too
+  ("Iscrizione attiva", "Contattare il referente"), and why a lookup select
+  now takes a record id from the URL (`/enrollments?teacher=3`).
+- **Checks, not alerts.** "Da verificare" lists active students enrolled in
+  nothing and active minors whose contact isn't the referente, only when
+  there are any. They are counts to look at, not errors: an adult may pause
+  lessons, and a 17-year-old may be reached directly.
 
 ## Planned sections
 

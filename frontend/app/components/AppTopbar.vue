@@ -12,9 +12,11 @@
     />
 
     <!-- App title -->
-    <span class="font-semibold text-lg text-surface-900 dark:text-surface-0">
-      Music School Manager
-    </span>
+    <NuxtLink to="/">
+      <span class="font-semibold text-lg text-surface-900 dark:text-surface-0">
+        Music School Manager
+      </span>
+    </NuxtLink>
 
     <!-- Right-side actions -->
     <div class="ml-auto flex items-center gap-2">

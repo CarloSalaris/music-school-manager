@@ -1,101 +1,180 @@
 <template>
-  <div class="max-w-5xl mx-auto">
-    <h1 class="text-2xl font-bold text-surface-900 dark:text-surface-0 mb-6">
+  <div class="max-w-5xl mx-auto flex flex-col gap-8">
+    <h1 class="text-2xl font-bold text-surface-900 dark:text-surface-0">
       Dashboard
     </h1>
 
-    <p v-if="!canSeeStudents" class="text-muted-color">
-      Nessuna sezione disponibile per il tuo ruolo.
-    </p>
+    <div v-if="loading" class="text-muted-color">Caricamento in corso...</div>
 
-    <div v-else-if="loading" class="text-muted-color py-4">
-      Caricamento in corso...
-    </div>
+    <Message v-else-if="error" severity="error">{{ error }}</Message>
 
-    <div v-else-if="error" class="text-red-600 py-4">{{ error }}</div>
+    <template v-else-if="dashboard">
+      <p v-if="isEmpty" class="text-muted-color">
+        Nessuna sezione disponibile per il tuo ruolo.
+      </p>
 
-    <div v-else-if="stats" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <!-- One card per category. The whole card opens the unfiltered list, and
-           the counters inside link to the list pre-filtered by status. -->
-      <Card
-        class="relative cursor-pointer transition-all hover:shadow-md hover:ring-1 hover:ring-emerald-300"
-      >
-        <template #title>
-          <!-- Stretched link: its ::after covers the entire card. Anchors
-               can't nest, so the counters below sit above it with z-10. -->
-          <NuxtLink
-            to="/students"
-            class="after:absolute after:inset-0 after:rounded-border focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary"
-          >
-            Allievi
-          </NuxtLink>
-        </template>
-        <template #content>
-          <div class="flex items-end gap-8">
-            <NuxtLink
-              :to="{ path: '/students', query: { attivo: '1' } }"
-              class="group relative z-10"
-            >
-              <div class="text-4xl font-bold">{{ stats.active }}</div>
-              <div class="text-sm text-muted-color group-hover:underline">
-                Iscritti attivi
-              </div>
-            </NuxtLink>
+      <section v-if="schoolCards.length" aria-labelledby="dashboard-school">
+        <h2 id="dashboard-school" :class="headingClass">La scuola</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <DashboardCard
+            v-for="card in schoolCards"
+            :key="card.title"
+            v-bind="card"
+          />
+        </div>
+      </section>
 
-            <NuxtLink
-              v-if="inactive > 0"
-              :to="{ path: '/students', query: { attivo: '0' } }"
-              class="group relative z-10"
-            >
-              <div class="text-4xl font-bold text-yellow-600">
-                {{ inactive }}
-              </div>
-              <div class="text-sm text-yellow-600 group-hover:underline">
-                Non attivi
-              </div>
-            </NuxtLink>
-          </div>
-        </template>
-      </Card>
-    </div>
+      <section v-if="teaching" aria-labelledby="dashboard-teaching">
+        <h2 id="dashboard-teaching" :class="headingClass">Sezione personale</h2>
+        <DashboardCard
+          v-if="teaching.linked"
+          title="I miei allievi"
+          :to="myEnrollments(teaching.teacher_id)"
+          :counters="teachingCounters"
+        />
+        <Message v-else severity="info">
+          Il tuo account non è ancora collegato a una scheda insegnante: chiedi
+          all'amministrazione.
+        </Message>
+      </section>
+
+      <section v-if="checkCounters" aria-labelledby="dashboard-checks">
+        <h2 id="dashboard-checks" :class="headingClass">Da verificare</h2>
+        <DashboardCard
+          v-if="checkCounters.length"
+          :counters="checkCounters"
+          warn
+        />
+        <p v-else class="text-muted-color">Niente da verificare.</p>
+      </section>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
+import type { DashboardCounter } from "~/composables/useDashboard";
+
 definePageMeta({ layout: "default" });
 
-interface StudentsStats {
-  total: number;
-  active: number;
-}
+const { dashboard, loading, error, fetchDashboard } = useDashboard();
+onMounted(fetchDashboard);
 
-// Inline fetch for now. Extract to a useDashboardStats() composable once the
-// dashboard grows beyond a single endpoint.
-const { $fetchApi } = useNuxtApp();
+const headingClass = "text-lg font-semibold mb-3";
 
-const stats = ref<StudentsStats | null>(null);
-const loading = ref(false);
-const error = ref<string | null>(null);
-
-// Inactive = enrolled but not active, derived from the two counts.
-const inactive = computed(() =>
-  stats.value ? stats.value.total - stats.value.active : 0,
+const isEmpty = computed(
+  () =>
+    !dashboard.value?.school &&
+    !dashboard.value?.checks &&
+    !dashboard.value?.teaching,
 );
 
-// Every card here is about students for now
-const canSeeStudents = useAuthStore().can("students.view");
-
-onMounted(async () => {
-  if (!canSeeStudents) return;
-  loading.value = true;
-  error.value = null;
-  try {
-    const res = await $fetchApi.get<{ data: StudentsStats }>("/students/stats");
-    stats.value = res.data;
-  } catch {
-    error.value = "Impossibile caricare le statistiche.";
-  } finally {
-    loading.value = false;
+// Every number links to the list it counts, filtered the same way
+const schoolCards = computed(() => {
+  const school = dashboard.value?.school;
+  const cards: { title: string; to: string; counters: DashboardCounter[] }[] =
+    [];
+  if (school?.students) {
+    cards.push({
+      title: "Allievi",
+      to: "/students",
+      counters: [
+        {
+          value: school.students.active,
+          label: "Attivi",
+          to: { path: "/students", query: { attivo: "1" } },
+        },
+        {
+          value: school.students.inactive,
+          label: "Non attivi",
+          to: { path: "/students", query: { attivo: "0" } },
+        },
+      ],
+    });
   }
+  if (school?.enrollments) {
+    cards.push({
+      title: "Iscrizioni",
+      to: "/enrollments",
+      counters: [
+        {
+          value: school.enrollments.active,
+          label: "Attive",
+          to: { path: "/enrollments", query: { attivo: "1" } },
+        },
+      ],
+    });
+  }
+  if (school?.teachers) {
+    cards.push({
+      title: "Insegnanti",
+      to: "/teachers",
+      counters: [
+        {
+          value: school.teachers.active,
+          label: "Attivi",
+          to: { path: "/teachers", query: { attivo: "1" } },
+        },
+      ],
+    });
+  }
+  return cards;
+});
+
+const teaching = computed(() => dashboard.value?.teaching);
+
+// The same link for every role: an insegnante's list drops the teacher and
+// status params, it holds only their active enrollments anyway
+const myEnrollments = (
+  teacherId: number,
+  query: Record<string, string> = {},
+) => ({
+  path: "/enrollments",
+  query: {
+    teacher: String(teacherId),
+    attivo: "1",
+    ...query,
+  },
+});
+
+const teachingCounters = computed((): DashboardCounter[] => {
+  const t = teaching.value;
+  if (!t?.linked) return [];
+  return [
+    {
+      value: t.students,
+      label: "In tutto",
+      to: myEnrollments(t.teacher_id),
+    },
+    ...t.instruments.map((instrument) => ({
+      value: instrument.students,
+      label: instrument.nome,
+      to: myEnrollments(t.teacher_id, { instrument: String(instrument.id) }),
+    })),
+  ];
+});
+
+// Only what needs a look: a zero is not listed
+const checkCounters = computed((): DashboardCounter[] | null => {
+  const checks = dashboard.value?.checks;
+  if (!checks) return null;
+  const counters: DashboardCounter[] = [
+    {
+      value: checks.students_without_enrollment,
+      label: "Allievi attivi senza iscrizione attiva",
+      to: {
+        path: "/students",
+        query: { attivo: "1", iscrizione_attiva: "0" },
+      },
+    },
+    {
+      value: checks.minors_without_referente,
+      label: "Minorenni senza contatto del referente",
+      to: {
+        path: "/students",
+        query: { attivo: "1", is_minorenne: "1", contatto_referente: "0" },
+      },
+    },
+  ];
+  return counters.filter((counter) => counter.value > 0);
 });
 </script>

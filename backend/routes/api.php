@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\EnrollmentController;
 use App\Http\Controllers\Api\InstrumentController;
 use App\Http\Controllers\Api\LookupController;
@@ -16,9 +17,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', [AuthController::class, 'user']);
     Route::get('/lookups', [LookupController::class, 'index']);
+    Route::get('/dashboard', DashboardController::class);
 
-    // Before the resource, or "stats" would be taken for a student id
-    Route::get('/students/stats', [StudentController::class, 'stats']);
     Route::apiResource('students', StudentController::class);
     Route::apiResource('teachers', TeacherController::class);
     Route::apiResource('enrollments', EnrollmentController::class);

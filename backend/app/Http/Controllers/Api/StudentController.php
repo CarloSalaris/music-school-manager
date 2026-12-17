@@ -7,8 +7,6 @@ use App\Http\Requests\StudentRequest;
 use App\Models\Student;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Gate;
 
 class StudentController extends CrudController
 {
@@ -22,7 +20,7 @@ class StudentController extends CrudController
         return StudentRequest::class;
     }
 
-    /** A record the user may not reach is missing for them (404), in the list, the stats and by id */
+    /** A record the user may not reach is missing for them (404), in the list and by id */
     protected function query(): Builder
     {
         return Student::query()->visibleTo(request()->user());
@@ -55,6 +53,13 @@ class StudentController extends CrudController
                 'relative' => 'range',
                 'apply' => fn (Builder $query, array $range) => $query->etaTra(...$range),
             ],
+            'iscrizione_attiva' => [
+                'relative' => 'equals',
+                'apply' => fn (Builder $query, $value) => $query->conIscrizioneAttiva(
+                    $this->booleanValue($value, 'iscrizione_attiva'),
+                ),
+            ],
+            'contatto_referente' => ['columns' => ['contatto_referente'], 'relative' => 'equals'],
         ];
     }
 
@@ -70,17 +75,5 @@ class StudentController extends CrudController
                 ->orderByRaw('data_nascita is null')
                 ->orderBy('data_nascita', $direction === 'asc' ? 'desc' : 'asc'),
         ];
-    }
-
-    public function stats(): JsonResponse
-    {
-        Gate::authorize('viewAny', Student::class);
-
-        return response()->json([
-            'data' => [
-                'total' => $this->query()->count(),
-                'active' => $this->query()->where('attivo', true)->count(),
-            ],
-        ]);
     }
 }

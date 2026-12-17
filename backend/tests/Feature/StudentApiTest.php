@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Models\Enrollment;
 use App\Models\Student;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -128,14 +129,19 @@ class StudentApiTest extends TestCase
         $this->assertModelMissing($student);
     }
 
-    public function test_stats_counts_all_and_active_students(): void
+    public function test_filters_by_active_enrollment(): void
     {
-        Student::factory()->count(2)->create(['attivo' => true]);
-        Student::factory()->create(['attivo' => false]);
+        $enrolled = Enrollment::factory()->create()->student;
+        $ended = Enrollment::factory()->create(['attivo' => false])->student;
+        $never = Student::factory()->create();
 
-        $this->getJson('/api/students/stats')
-            ->assertOk()
-            ->assertExactJson(['data' => ['total' => 3, 'active' => 2]]);
+        $filter = fn (string $value) => $this->list([
+            'filters' => ['iscrizione_attiva' => ['value' => $value, 'relative' => 'equals']],
+        ])->assertOk()->json('data.*.id');
+
+        $this->assertSame([$enrolled->id], $filter('1'));
+        // An ended enrollment counts as none
+        $this->assertEqualsCanonicalizing([$ended->id, $never->id], $filter('0'));
     }
 
     private function list(array $query = []): TestResponse

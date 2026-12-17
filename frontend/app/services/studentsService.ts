@@ -103,6 +103,40 @@ const studentsService: ServiceInterface = {
       default: [null, null],
       advanced: true,
     },
+    {
+      field: "iscrizione_attiva",
+      label: "Iscrizione attiva",
+      type: "select",
+      options: [
+        {
+          label: "Sì",
+          value: "1",
+        },
+        {
+          label: "No",
+          value: "0",
+        },
+      ],
+      advanced: true,
+      // An insegnante's students all have one, with them
+      excludedRoles: ["insegnante"],
+    },
+    {
+      field: "contatto_referente",
+      label: "Contattare il referente",
+      type: "select",
+      options: [
+        {
+          label: "Sì",
+          value: "1",
+        },
+        {
+          label: "No",
+          value: "0",
+        },
+      ],
+      advanced: true,
+    },
   ],
 
   sortBy: ["cognome", "ASC"],

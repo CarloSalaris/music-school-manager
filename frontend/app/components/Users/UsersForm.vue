@@ -42,7 +42,7 @@
       </small>
     </FormGroup>
 
-    <!-- Which teacher an insegnante account is: set by an admin, never on yourself -->
+    <!-- Which teacher the account is, if it teaches: set by an admin, theirs included -->
     <FormGroup
       v-if="showTeacher"
       label="Scheda insegnante"
@@ -61,6 +61,7 @@
         filter
         show-clear
       />
+      <small class="text-muted-color">Solo per chi insegna.</small>
     </FormGroup>
 
     <!-- A new user gets a password right away; an existing one keeps theirs
@@ -158,24 +159,10 @@ const editsSelf = computed(
   () => !!form.value.id && form.value.id === authStore.user?.id,
 );
 
-const showTeacher = computed(
-  () => form.value.role === "insegnante" && !editsSelf.value,
-);
-// Loaded only when shown: whoever edits their own account may not list teachers
-watch(
-  showTeacher,
-  (show) => {
-    if (show) lookupStore.load(["teachers"]);
-  },
-  { immediate: true },
-);
-// Only an insegnante account has one (the API refuses it otherwise)
-watch(
-  () => form.value.role,
-  (role) => {
-    if (role !== "insegnante") form.value.teacher_id = null;
-  },
-);
+// Only who sets the links (an admin) sees them, their own included: on anyone
+// else's own account the API ignores teacher_id
+const showTeacher = authStore.can("users.update");
+if (showTeacher) lookupStore.load(["teachers"]);
 
 // The password fields of an existing user stay hidden until asked for
 const changingPassword = ref(false);

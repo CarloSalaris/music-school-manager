@@ -23,6 +23,7 @@ wire it, and the rules that keep it working. For setup see the
 - [Event bus](#event-bus)
 - [API calls — `$fetchApi`](#api-calls--fetchapi)
 - [Login and permissions](#login-and-permissions)
+- [Dashboard](#dashboard)
 - [Dates](#dates)
 - [Dialogs and toasts](#dialogs-and-toasts)
 - [App shell and theming](#app-shell-and-theming)
@@ -51,20 +52,21 @@ Start MySQL (Docker) and `php artisan serve` first. Changes to
 
 ## Where things live
 
-| Path                             | What                                                              |
-| -------------------------------- | ----------------------------------------------------------------- |
-| `app/types/serviceInterface.ts`  | The service contract and every list/filter/field type             |
-| `app/services/xxxService.ts`     | One service per entity, implementing `ServiceInterface`           |
-| `app/composables/`               | `useList`, `useForm`, `useModal`, `useFilters`, events, toast     |
-| `app/stores/`                    | Pinia stores: `filters`, `modal`, `lookup`, `auth`, `theme`, `ui` |
-| `app/components/List/`           | `ListIndex` — generic list page                                   |
-| `app/components/Filters/`        | `Filters` shell, `FiltersField`, one `FiltersXxx` per entity      |
-| `app/components/Form/`           | `FormGroup` — label + input + validation message                  |
-| `app/components/GlobalModal.vue` | The modal that hosts every entity form                            |
-| `app/components/Xxx/`            | Entity components, e.g. `Students/StudentsForm.vue`               |
-| `app/config/navigation.ts`       | Sidebar entries                                                   |
-| `app/middleware/auth.global.ts`  | Sends guests to `/login`, checks each page's `permission`         |
-| `app/utils/`                     | `$fetchApi`, date helpers                                         |
+| Path                             | What                                                                          |
+| -------------------------------- | ----------------------------------------------------------------------------- |
+| `app/types/serviceInterface.ts`  | The service contract and every list/filter/field type                         |
+| `app/services/xxxService.ts`     | One service per entity, implementing `ServiceInterface`                       |
+| `app/composables/`               | `useList`, `useForm`, `useModal`, `useFilters`, `useDashboard`, events, toast |
+| `app/stores/`                    | Pinia stores: `filters`, `modal`, `lookup`, `auth`, `theme`, `ui`             |
+| `app/components/List/`           | `ListIndex` — generic list page                                               |
+| `app/components/Filters/`        | `Filters` shell, `FiltersField`, one `FiltersXxx` per entity                  |
+| `app/components/Form/`           | `FormGroup` — label + input + validation message                              |
+| `app/components/Dashboard/`      | `DashboardCard` — a card of counters linking to their lists                   |
+| `app/components/GlobalModal.vue` | The modal that hosts every entity form                                        |
+| `app/components/Xxx/`            | Entity components, e.g. `Students/StudentsForm.vue`                           |
+| `app/config/navigation.ts`       | Sidebar entries                                                               |
+| `app/middleware/auth.global.ts`  | Sends guests to `/login`, checks each page's `permission`                     |
+| `app/utils/`                     | `$fetchApi`, date helpers                                                     |
 
 A component's file name starts with its folder name (`Filters/FiltersStudents.vue`,
 not `Filters/Students.vue`) so auto-imported names stay unique. Never name a
@@ -103,8 +105,8 @@ files, and see the section linked in each step for the details.
    in every action; without one, every action is a 403.
 5. Routes in `routes/api.php`, inside the `auth:sanctum` group:
    `Route::apiResource('teachers', TeacherController::class)`.
-   Extra routes under the same prefix (like `students/stats`) go before it,
-   or the resource takes their last segment for an id.
+   An extra route under the same prefix (`/teachers/something`) goes before
+   it, or the resource takes its last segment for an id.
 
    | Method   | Path             | Used by                          |
    | -------- | ---------------- | -------------------------------- |
@@ -433,10 +435,11 @@ The value must keep the shape of the filter's `type` (see the table above).
 - Filters live as long as the list page: every mount resets them to their
   defaults, like page and sort. A list never inherits a previous visit's filters.
 - `/teachers?attivo=0` opens the list pre-filtered on top of the defaults.
-  Only `text` and `select` filters can be set this way, and a `select` value
-  must be one of its static `options` (a `lookup` select can't); other params
-  are ignored. The consumed params
-  are removed from the URL.
+  Only `text` and `select` filters can be set this way: a `select` value must
+  be one of its static `options`, or a record id for a `lookup` select
+  (`/enrollments?teacher=3`); other params are ignored. The consumed params
+  are removed from the URL, and so are those of filters hidden for the role
+  (`excludedRoles`): one link serves every role.
 
 ```vue
 <NuxtLink
@@ -765,7 +768,7 @@ In dev builds every emit and listen is logged to the console (`LOG_EVENTS` in
 ```ts
 const { $fetchApi } = useNuxtApp();
 
-const res = await $fetchApi.get<{ data: Stats }>("/students/stats");
+const res = await $fetchApi.get<{ data: Dashboard }>("/dashboard");
 await $fetchApi.get("/students", {
   params: {
     page: 1,
@@ -848,11 +851,14 @@ link: it opens the new password and its confirmation in the same form (closing
 it clears them), so an empty password keeps the current one. A new user has
 the two fields right away.
 
-An `insegnante` account is linked to its teacher record through **"Scheda
-insegnante"** (`teacher_id`): the field shows only for that role, switching
-to another role clears it, and a teacher record belongs to one account at
-most. It is hidden on your own account: the API ignores `teacher_id` there,
-so nobody moves their own link.
+An account that teaches is linked to its teacher record through **"Scheda
+insegnante"** (`teacher_id`), whatever its role: an admin who gives lessons
+gets "Il mio insegnamento" on the dashboard and still sees the whole school;
+an `insegnante` sees only that record's students. A teacher record belongs to
+one account at most. Only an admin sees the field (`users.update`), on their
+own account too: a school's only admin may teach. For anyone else the API
+ignores `teacher_id` on their own account, so an insegnante never moves
+their own link.
 
 **Your own account** is the same form: the user's name in the topbar
 (`AppTopbar`) opens `UsersForm` on your own record, in the same `useModal`
@@ -874,6 +880,48 @@ The insegnante is linked to the teacher of the first active enrollment, so it
 has students to see. They are **never seeded in production**: the first admin of a real
 installation is created with `php artisan app:create-admin`, which asks for
 name, email and password.
+
+## Dashboard
+
+The home page (`pages/index.vue`) reads `GET /dashboard` through
+`useDashboard()`, which returns `dashboard`, `loading`, `error` and
+`fetchDashboard`. The API (`DashboardController`) sends only the sections the
+user may read, so the page shows what it gets and checks no role:
+
+| Section    | Sent to                                                               | Content                                                                                                                                                            |
+| ---------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `school`   | roles that see the whole school, one count per resource they may view | `students` (active, inactive), `enrollments` (active), `teachers` (active)                                                                                         |
+| `checks`   | the same roles, with `students.view`                                  | active students without an active enrollment; active minors whose contact isn't the referente                                                                      |
+| `teaching` | anyone linked to a teacher record, any role                           | `linked: true`, `teacher_id`, distinct `students` and their count per instrument, from the active enrollments. An `insegnante` not linked yet gets `linked: false` |
+
+Every number is a counter of a `Dashboard/DashboardCard`, linking to the list
+it counts with the same filters ([deep links](#lifetime-and-deep-links)), so
+the list shows as many rows as the number said:
+
+```vue
+<DashboardCard
+  title="Iscrizioni"
+  to="/enrollments"
+  :counters="[
+    {
+      value: 140,
+      label: 'Attive',
+      to: { path: '/enrollments', query: { attivo: '1' } },
+    },
+  ]"
+/>
+```
+
+| Prop       | Description                                                           |
+| ---------- | --------------------------------------------------------------------- |
+| `title`    | Optional card title                                                   |
+| `to`       | The whole card opens it (stretched link); the counters keep their own |
+| `counters` | `{ value, label, to }[]`                                              |
+| `warn`     | Counters in the warning color: things to look at                      |
+
+A new number is a key in its API section and a counter in the page; its link
+may use only filters a deep link can set. "Da verificare" lists only the
+checks above zero.
 
 ## Dates
 

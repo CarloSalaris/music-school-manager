@@ -36,10 +36,10 @@ class RecordAccessTest extends TestCase
         ]));
     }
 
-    public function test_lists_stats_and_lookups_hold_only_their_students(): void
+    public function test_lists_dashboard_and_lookups_hold_only_their_students(): void
     {
         $this->getJson('/api/students')->assertOk()->assertJsonPath('data.*.id', [$this->mine->student_id]);
-        $this->getJson('/api/students/stats')->assertOk()->assertJsonPath('data.total', 1);
+        $this->getJson('/api/dashboard')->assertOk()->assertJsonPath('data.teaching.students', 1);
         $this->getJson('/api/lookups?names[]=students')
             ->assertOk()
             ->assertJsonPath('data.students.*.value', [$this->mine->student_id]);

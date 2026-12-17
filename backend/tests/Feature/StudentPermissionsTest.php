@@ -40,7 +40,6 @@ class StudentPermissionsTest extends TestCase
         ]));
 
         $this->getJson('/api/students')->assertOk();
-        $this->getJson('/api/students/stats')->assertOk();
         $this->getJson("/api/students/{$student->id}")->assertOk();
         $this->postJson('/api/students', $this->payload())->assertForbidden();
         $this->putJson("/api/students/{$student->id}", $this->payload())->assertForbidden();
