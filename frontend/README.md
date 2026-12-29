@@ -713,7 +713,7 @@ by forms and filters:
 | `required` | Appends ` *` to the label                                                                               |
 | `error`    | Message shown under the input                                                                           |
 | `dirty`    | Marks the field as changed: amber border, also while focused (via PrimeVue tokens, any input type)      |
-| `inline`   | Label after the input, on the same row: for checkboxes and switches                                     |
+| `inline`   | Label after the input, for checkboxes and switches; in a `grid` row it centers itself on the inputs     |
 
 ## `useForm`
 
