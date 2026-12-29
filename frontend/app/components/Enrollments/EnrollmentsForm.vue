@@ -69,7 +69,7 @@
       </FormGroup>
     </div>
 
-    <div class="grid grid-cols-2 items-end gap-4">
+    <div class="grid grid-cols-2 gap-4">
       <FormGroup
         label="Data di inizio"
         input-id="enrollments-data-inizio"
@@ -88,11 +88,9 @@
         label="Iscrizione attiva"
         input-id="enrollments-attivo"
         inline
-        class="mb-2.5 ml-0.5"
         :error="errors.attivo?.[0]"
         :dirty="isFieldDirty('attivo')"
       >
-        <!-- TODO: make this specific fix (margins) a general rule to align the checkboxes with the center of the input cells in the form, to avoid having to adjust it by hand every time -->
         <Checkbox v-model="form.attivo" binary input-id="enrollments-attivo" />
       </FormGroup>
     </div>
