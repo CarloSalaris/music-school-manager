@@ -1,7 +1,10 @@
 import type { Row } from "~/types/serviceInterface";
 
-/** One student's enrollments the user may see: active ones first, then the latest */
-export const useStudentEnrollments = (studentId: number) => {
+/**
+ * One student's enrollments the user may see: active ones first, then the
+ * latest. None, without a request, for a new student (no id).
+ */
+export const useStudentEnrollments = (studentId?: number) => {
   const { $fetchApi } = useNuxtApp();
 
   const enrollments = ref<Row[]>([]);
@@ -9,6 +12,7 @@ export const useStudentEnrollments = (studentId: number) => {
   const error = ref<string | null>(null);
 
   const fetchEnrollments = async () => {
+    if (!studentId) return;
     loading.value = true;
     error.value = null;
     try {

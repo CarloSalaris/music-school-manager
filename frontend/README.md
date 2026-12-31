@@ -722,9 +722,10 @@ by forms and filters:
 | `inline`   | Label after the input, for checkboxes and switches; in a `grid` row it centers itself on the inputs     |
 
 `FormSection` (`Form/FormSection.vue`) is a part of a form that opens and closes
-from its `title`, in read-only modals too. It starts open; with `v-model:open`
-the form decides. Open it when a field inside has an error, or the message stays
-hidden, as `StudentsForm` does for the referente:
+from its `title`, in read-only modals too. While closed it shows the optional
+`count` of what it holds, as the student's enrollments do. It starts open; with
+`v-model:open` the form decides. Open it when a field inside has an error, or
+the message stays hidden, as `StudentsForm` does for the referente:
 
 ```vue
 <FormSection v-model:open="referenteOpen" title="Referente">

@@ -1,8 +1,11 @@
 <template>
-  <FormSection title="Iscrizioni">
+  <FormSection
+    title="Iscrizioni"
+    :count="loading || error ? undefined : enrollments.length"
+  >
     <Message v-if="error" severity="error">{{ error }}</Message>
     <DataTable
-      v-else
+      v-else-if="enrollments.length"
       :value="enrollments"
       :loading="loading"
       size="small"
@@ -10,9 +13,6 @@
       selection-mode="single"
       @row-select="onOpen($event.data)"
     >
-      <template #empty>
-        <p v-if="!loading" class="text-muted-color">Nessuna iscrizione</p>
-      </template>
       <Column
         v-for="column in COLUMNS"
         :key="column.field"
@@ -21,6 +21,9 @@
         <template #body="{ data }">{{ column.format(data) }}</template>
       </Column>
     </DataTable>
+    <p v-else-if="!loading" class="text-sm text-muted-color">
+      Nessuna iscrizione
+    </p>
   </FormSection>
 </template>
 
@@ -32,9 +35,10 @@ import EnrollmentsForm from "~/components/Enrollments/EnrollmentsForm.vue";
 // The student's enrollments inside their form: a row opens the enrollment in
 // a modal over this one
 const props = defineProps({
+  // Missing for a new student, who has none yet
   studentId: {
     type: Number,
-    required: true,
+    default: undefined,
   },
 });
 

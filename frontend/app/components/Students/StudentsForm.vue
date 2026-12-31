@@ -186,10 +186,9 @@
       </FormGroup>
     </FormSection>
 
-    <!-- A new student has none yet -->
     <StudentsEnrollments
-      v-if="form.id && authStore.can('enrollments.view')"
-      :student-id="form.id"
+      v-if="authStore.can('enrollments.view')"
+      :student-id="form.id || undefined"
     />
 
     <!-- Stato attivo: spaced like a section, so it doesn't read as part of
