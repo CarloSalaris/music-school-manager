@@ -56,6 +56,7 @@ class EnrollmentController extends CrudController
                     fn (Builder $student) => $this->whereContains($student, ['nome', 'cognome'], $value),
                 ),
             ],
+            'student' => ['columns' => ['student_id'], 'relative' => 'equals'],
             'instrument' => ['columns' => ['instrument_id'], 'relative' => 'equals'],
             'teacher' => ['columns' => ['teacher_id'], 'relative' => 'equals'],
             'attivo' => ['columns' => ['attivo'], 'relative' => 'equals'],

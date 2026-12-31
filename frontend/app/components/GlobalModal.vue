@@ -69,6 +69,8 @@ type DialogRef = {
       getSubmitError: () => unknown;
       // Closes after asking, if the form has unsaved changes
       requestClose: () => Promise<void>;
+      // False while another modal is open over this one
+      isTopmost: () => boolean;
     };
     close: (result?: { action: string }) => void;
   };
@@ -84,8 +86,16 @@ const dialogRef: DialogRef = injectedDialogRef;
 const modalStore = useModalStore();
 
 // Set once by useModal when the dialog opens, never replaced afterwards
-const { modalConfig, submitForm, fetchDelete, getSubmitError, requestClose } =
-  dialogRef.value.data;
+const {
+  modalConfig,
+  submitForm,
+  fetchDelete,
+  getSubmitError,
+  requestClose,
+  isTopmost,
+} = dialogRef.value.data;
+
+const formEl = ref<HTMLFormElement>();
 
 const loading = computed(() => modalStore.loading);
 const form = computed(() => modalStore.form ?? {});
@@ -122,20 +132,30 @@ watch(
   },
 );
 
-// Escape closes like the header's X (the dialog's own handler is off).
-// Skip it when an inner widget already used it, e.g. to close a Select panel.
-useEventListener(document, "keydown", (event: KeyboardEvent) => {
-  if (event.key !== "Escape" || event.isComposing || event.defaultPrevented) {
-    return;
-  }
-  requestClose();
-});
+// Escape closes like the header's X (the dialog's own handler is off). Heard
+// before the inner widgets (capture): Select and DataTable cancel the key even
+// with nothing to close. It's theirs only while their panel is open: the
+// focused input says so (aria-expanded), or the focus is in the panel itself,
+// which sits outside the dialog.
+useEventListener(
+  document,
+  "keydown",
+  (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || event.isComposing || !isTopmost()) return;
+    const target = event.target as HTMLElement;
+    const dialogEl = formEl.value?.closest("[role=dialog]");
+    if (target !== document.body && !dialogEl?.contains(target)) return;
+    if (target.getAttribute("aria-expanded") === "true") return;
+    requestClose();
+  },
+  { capture: true },
+);
 
 // Listen for programmatic close; stop with the same handler so other
 // listeners of the event are left alone
-const onCloseRequest = () => dialogRef.value.close();
-
-const formEl = ref<HTMLFormElement>();
+const onCloseRequest = () => {
+  if (isTopmost()) dialogRef.value.close();
+};
 
 onMounted(() => {
   useListen("GlobalModal:close", onCloseRequest);

@@ -76,7 +76,7 @@ class EnrollmentApiTest extends TestCase
             ->assertJsonPath('data.note', 'Esame a giugno');
     }
 
-    public function test_index_filters_by_student_name_and_teacher(): void
+    public function test_index_filters_by_student_and_teacher(): void
     {
         Enrollment::factory()->create([
             'student_id' => $this->student->id,
@@ -87,6 +87,10 @@ class EnrollmentApiTest extends TestCase
 
         $this->getJson('/api/enrollments?'.http_build_query(['filters' => [
             'search' => ['value' => 'verdi', 'relative' => 'contains'],
+        ]]))->assertOk()->assertJsonPath('data.*.student.nome', ['Anna']);
+
+        $this->getJson('/api/enrollments?'.http_build_query(['filters' => [
+            'student' => ['value' => $this->student->id, 'relative' => 'equals'],
         ]]))->assertOk()->assertJsonPath('data.*.student.nome', ['Anna']);
 
         $this->getJson('/api/enrollments?'.http_build_query(['filters' => [
