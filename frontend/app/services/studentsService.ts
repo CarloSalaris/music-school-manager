@@ -85,11 +85,11 @@ const studentsService: ServiceInterface = {
       type: "select",
       options: [
         {
-          label: "<18",
+          label: "Under 18",
           value: "1",
         },
         {
-          label: ">18",
+          label: "18+",
           value: "0",
         },
       ],
