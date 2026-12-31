@@ -70,7 +70,7 @@
 
     <!-- Not for whoever only reads students: not sent to them either -->
     <fieldset v-if="!modalStore.readonly" class="min-w-0">
-      <legend :class="LEGEND_CLASS">Indirizzo</legend>
+      <legend class="mb-4" :class="SECTION_TITLE_CLASS">Indirizzo</legend>
       <div class="grid gap-4 md:grid-cols-10">
         <FormGroup
           class="md:col-span-5"
@@ -103,87 +103,105 @@
     </fieldset>
 
     <!-- Who to contact on the student's behalf: a parent, a guardian, a
-         support administrator. The legend names the section for screen
-         readers, whose "Nome" would otherwise read like the student's -->
-    <fieldset class="flex flex-col gap-4 min-w-0">
-      <legend :class="LEGEND_CLASS">Referente</legend>
-      <div class="grid grid-cols-2 gap-4">
-        <FormGroup
-          label="Nome"
-          input-id="students-referente-nome"
-          :error="errors.referente_nome?.[0]"
-          :dirty="isFieldDirty('referente_nome')"
-        >
-          <InputText
-            id="students-referente-nome"
-            v-model="form.referente_nome"
-          />
-        </FormGroup>
-        <FormGroup
-          label="Cognome"
-          input-id="students-referente-cognome"
-          :error="errors.referente_cognome?.[0]"
-          :dirty="isFieldDirty('referente_cognome')"
-        >
-          <InputText
-            id="students-referente-cognome"
-            v-model="form.referente_cognome"
-          />
-        </FormGroup>
-        <FormGroup
-          label="Relazione"
-          input-id="students-referente-relazione"
-          :error="errors.referente_relazione?.[0]"
-          :dirty="isFieldDirty('referente_relazione')"
-        >
-          <InputText
-            id="students-referente-relazione"
-            v-model="form.referente_relazione"
-            :placeholder="modalStore.readonly ? '' : 'es. madre, tutore'"
-          />
-        </FormGroup>
-      </div>
-
-      <div class="grid grid-cols-2 gap-4">
-        <FormGroup
-          label="Email"
-          input-id="students-referente-email"
-          :error="errors.referente_email?.[0]"
-          :dirty="isFieldDirty('referente_email')"
-        >
-          <InputText
-            id="students-referente-email"
-            v-model="form.referente_email"
-          />
-        </FormGroup>
-        <FormGroup
-          label="Telefono"
-          input-id="students-referente-telefono"
-          :error="errors.referente_telefono?.[0]"
-          :dirty="isFieldDirty('referente_telefono')"
-        >
-          <InputText
-            id="students-referente-telefono"
-            v-model="form.referente_telefono"
-          />
-        </FormGroup>
-      </div>
-
-      <!-- The list shows these contacts in place of the student's -->
-      <FormGroup
-        label="Contattare il referente al posto dell'allievo"
-        input-id="students-contatto-referente"
-        inline
-        :error="errors.contatto_referente?.[0]"
-        :dirty="isFieldDirty('contatto_referente')"
+         support administrator. The title names the section for screen
+         readers, whose "Nome" would otherwise read like the student's.
+         <details>, not a toggle button: a read-only modal disables buttons -->
+    <details
+      class="group"
+      aria-labelledby="students-referente-title"
+      :open="referenteOpen"
+      @toggle="referenteOpen = $event.target.open"
+    >
+      <summary
+        id="students-referente-title"
+        class="flex items-center gap-2 w-fit cursor-pointer"
+        :class="SECTION_TITLE_CLASS"
       >
-        <Checkbox
-          v-model="form.contatto_referente"
-          binary
-          input-id="students-contatto-referente"
+        Referente
+        <i
+          class="pi pi-chevron-down text-xs transition-transform group-open:rotate-180"
+          aria-hidden="true"
         />
-      </FormGroup>
-    </fieldset>
+      </summary>
+      <div class="flex flex-col gap-4 mt-4">
+        <div class="grid grid-cols-2 gap-4">
+          <FormGroup
+            label="Nome"
+            input-id="students-referente-nome"
+            :error="errors.referente_nome?.[0]"
+            :dirty="isFieldDirty('referente_nome')"
+          >
+            <InputText
+              id="students-referente-nome"
+              v-model="form.referente_nome"
+            />
+          </FormGroup>
+          <FormGroup
+            label="Cognome"
+            input-id="students-referente-cognome"
+            :error="errors.referente_cognome?.[0]"
+            :dirty="isFieldDirty('referente_cognome')"
+          >
+            <InputText
+              id="students-referente-cognome"
+              v-model="form.referente_cognome"
+            />
+          </FormGroup>
+          <FormGroup
+            label="Relazione"
+            input-id="students-referente-relazione"
+            :error="errors.referente_relazione?.[0]"
+            :dirty="isFieldDirty('referente_relazione')"
+          >
+            <InputText
+              id="students-referente-relazione"
+              v-model="form.referente_relazione"
+              :placeholder="modalStore.readonly ? '' : 'es. madre, tutore'"
+            />
+          </FormGroup>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <FormGroup
+            label="Email"
+            input-id="students-referente-email"
+            :error="errors.referente_email?.[0]"
+            :dirty="isFieldDirty('referente_email')"
+          >
+            <InputText
+              id="students-referente-email"
+              v-model="form.referente_email"
+            />
+          </FormGroup>
+          <FormGroup
+            label="Telefono"
+            input-id="students-referente-telefono"
+            :error="errors.referente_telefono?.[0]"
+            :dirty="isFieldDirty('referente_telefono')"
+          >
+            <InputText
+              id="students-referente-telefono"
+              v-model="form.referente_telefono"
+            />
+          </FormGroup>
+        </div>
+
+        <!-- The list shows these contacts in place of the student's -->
+        <FormGroup
+          label="Contattare il referente al posto dell'allievo"
+          input-id="students-contatto-referente"
+          inline
+          :error="errors.contatto_referente?.[0]"
+          :dirty="isFieldDirty('contatto_referente')"
+        >
+          <Checkbox
+            v-model="form.contatto_referente"
+            binary
+            input-id="students-contatto-referente"
+          />
+        </FormGroup>
+      </div>
+    </details>
 
     <!-- Stato attivo: spaced like a section, so it doesn't read as the
          referente's last field -->
@@ -211,7 +229,7 @@
 </template>
 
 <script setup>
-const LEGEND_CLASS = "text-sm font-semibold text-muted-color mt-2 mb-4";
+const SECTION_TITLE_CLASS = "text-sm font-semibold text-muted-color";
 
 const modalStore = useModalStore();
 
@@ -224,6 +242,17 @@ const errors = computed(() => modalStore.error?.errors ?? {});
 
 // Highlights fields changed from the loaded record (edit only)
 const isFieldDirty = (field) => modalStore.isFieldDirty(field);
+
+// The section starts open when it has something to show, and opens on a
+// validation error, which would stay hidden inside it
+const hasReferente = (values) =>
+  Object.keys(values).some(
+    (field) => field.includes("referente") && values[field],
+  );
+const referenteOpen = ref(hasReferente(form.value));
+watch(errors, (now) => {
+  if (hasReferente(now)) referenteOpen.value = true;
+});
 
 // The form keeps the API's "YYYY-MM-DD" string; DatePicker works with Date
 const dataNascita = computed({
