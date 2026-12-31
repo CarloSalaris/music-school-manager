@@ -69,18 +69,20 @@
     </div>
 
     <!-- Not for whoever only reads students: not sent to them either -->
-    <fieldset v-if="!modalStore.readonly" class="flex flex-col gap-4 min-w-0">
+    <fieldset v-if="!modalStore.readonly" class="min-w-0">
       <legend :class="LEGEND_CLASS">Indirizzo</legend>
-      <FormGroup
-        label="Via e numero civico"
-        input-id="students-indirizzo"
-        :error="errors.indirizzo?.[0]"
-        :dirty="isFieldDirty('indirizzo')"
-      >
-        <InputText id="students-indirizzo" v-model="form.indirizzo" />
-      </FormGroup>
-      <div class="grid grid-cols-[1fr_10rem] gap-4">
+      <div class="grid gap-4 md:grid-cols-10">
         <FormGroup
+          class="md:col-span-5"
+          label="Via e numero civico"
+          input-id="students-indirizzo"
+          :error="errors.indirizzo?.[0]"
+          :dirty="isFieldDirty('indirizzo')"
+        >
+          <InputText id="students-indirizzo" v-model="form.indirizzo" />
+        </FormGroup>
+        <FormGroup
+          class="md:col-span-3"
           label="Città"
           input-id="students-citta"
           :error="errors.citta?.[0]"
@@ -89,6 +91,7 @@
           <InputText id="students-citta" v-model="form.citta" />
         </FormGroup>
         <FormGroup
+          class="md:col-span-2"
           label="CAP"
           input-id="students-cap"
           :error="errors.cap?.[0]"
