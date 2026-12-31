@@ -60,7 +60,7 @@ Start MySQL (Docker) and `php artisan serve` first. Changes to
 | `app/stores/`                    | Pinia stores: `filters`, `modal`, `lookup`, `auth`, `theme`, `ui`             |
 | `app/components/List/`           | `ListIndex` — generic list page                                               |
 | `app/components/Filters/`        | `Filters` shell, `FiltersField`, one `FiltersXxx` per entity                  |
-| `app/components/Form/`           | `FormGroup` — label + input + validation message                              |
+| `app/components/Form/`           | `FormGroup` — label + input + message; `FormSection` — collapsible part       |
 | `app/components/Dashboard/`      | `DashboardCard` — a card of counters linking to their lists                   |
 | `app/components/GlobalModal.vue` | The modal that hosts every entity form                                        |
 | `app/components/Xxx/`            | Entity components, e.g. `Students/StudentsForm.vue`                           |
@@ -619,7 +619,13 @@ const onEdit = (row) =>
 | `size`              | `"md"`       | `sm` 25rem · `md` 40rem · `lg` 55rem · `xl` 70rem                                                                          |
 | `onClose`           | —            | `({ action, form }) => void`; `action` is `"submit"`, `"delete"` or `""` (dismissed)                                       |
 
-`modal.close()` closes the open modal from code.
+`modal.close()` closes the open modal from code (the topmost one).
+
+**A modal over another.** A form may open another record: the student's form
+lists their enrollments (`StudentsEnrollments`) and a row opens one over it.
+Each open modal has its own store, so the form underneath keeps its values and
+unsaved changes; Escape and `modal.close()` reach only the topmost. The form
+underneath hears of a save through the modal's `event`, like a list does.
 
 What the modal does for you:
 
@@ -714,6 +720,18 @@ by forms and filters:
 | `error`    | Message shown under the input                                                                           |
 | `dirty`    | Marks the field as changed: amber border, also while focused (via PrimeVue tokens, any input type)      |
 | `inline`   | Label after the input, for checkboxes and switches; in a `grid` row it centers itself on the inputs     |
+
+`FormSection` (`Form/FormSection.vue`) is a part of a form that opens and closes
+from its `title`, in read-only modals too. While closed it shows the optional
+`count` of what it holds, as the student's enrollments do. It starts open; with
+`v-model:open` the form decides. Open it when a field inside has an error, or
+the message stays hidden, as `StudentsForm` does for the referente:
+
+```vue
+<FormSection v-model:open="referenteOpen" title="Referente">
+  <FormGroup … />
+</FormSection>
+```
 
 ## `useForm`
 

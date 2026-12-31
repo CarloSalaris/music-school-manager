@@ -56,7 +56,7 @@ How to use every frontend building block (service contract, `ListIndex`, `Filter
 
 ### Frontend: notes for changing the generic pieces
 - PrimeVue makes the dialog's `data` reactive, which unwraps any ref put in it into a snapshot taken at open time: pass getters instead (e.g. `getSubmitError` in `useModal`).
-- `ModalStore` is the only bridge between `GlobalModal` and the inner form component: keep the form unaware of the modal.
+- `ModalStore` is the only bridge between `GlobalModal` and the inner form component: keep the form unaware of the modal. There is one store per open modal, by level: `useModalStore()` finds the one of the modal it runs in, so call it only inside a modal.
 - Dirty tracking compares only `service.fields` (minus `ignore`); set `debugDirty = true` in `useForm` to log what differs.
 - The sidebar closes in the nav-link click (`AppSidebar` → `closeSidebar()`), not in a route watcher: a watcher would leave it open when the link points to the current page (no route change). Verified in the browser, the Drawer navigates and reopens cleanly.
 - The theme store is initialized by a client plugin; Tailwind's `dark:` is bound to `.dark-mode` via `@custom-variant` in `main.css`, not the OS media query.

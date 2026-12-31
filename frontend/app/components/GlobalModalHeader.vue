@@ -11,7 +11,9 @@
         class="ms-2 mb-1 inline-block size-2.5 rounded-full bg-(--dirty-color) align-middle"
       />
     </div>
+    <!-- Read-only: no field to focus, and the focus must leave the page behind -->
     <Button
+      :autofocus="modalStore.readonly"
       icon="pi pi-times"
       severity="secondary"
       text

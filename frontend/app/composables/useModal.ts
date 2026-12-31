@@ -32,8 +32,10 @@ interface ModalCloseData {
 // Unique per opened modal: the dialog's id, used for its aria-labelledby
 let modalSeq = 0;
 
+// Levels of the open modals, the topmost last
+const openLevels: number[] = [];
+
 export const useModal = () => {
-  const modalStore = useModalStore();
   const dialog = useDialog();
 
   async function open(config: ModalConfig) {
@@ -69,6 +71,10 @@ export const useModal = () => {
       // Prefilled values are the starting point, not unsaved changes
       formInstance.resetDirty();
     }
+
+    const level = (openLevels.at(-1) ?? -1) + 1;
+    openLevels.push(level);
+    const modalStore = modalStoreAt(level);
 
     // Push data into the store for GlobalModal and the inner form to read
     // Assigning directly (no $patch) to avoid signaled error on form
@@ -110,7 +116,10 @@ export const useModal = () => {
       // which both call requestClose
       closable: false,
       closeOnEscape: false,
-      style: { width: sizeToWidth(modalConfig.size) },
+      style: {
+        width: sizeToWidth(modalConfig.size),
+        maxWidth: "100%", // a wide table scrolls inside it on a phone
+      },
       // A flex column, so GlobalModal scrolls the fields and keeps its footer
       // in view; the content alone would scroll the footer away with them
       pt: { content: { class: "flex flex-col" } },
@@ -130,12 +139,15 @@ export const useModal = () => {
       },
       data: {
         modalConfig,
+        level,
+        isTopmost: () => openLevels.at(-1) === level,
         submitForm: formInstance.submitForm,
         fetchDelete: formInstance.fetchDelete,
         getSubmitError: () => formInstance.error.value,
         requestClose,
       },
       onClose: (options) => {
+        openLevels.splice(openLevels.indexOf(level), 1);
         const closeData: ModalCloseData = {
           action: options?.data?.action ?? "",
           form: modalStore.form ?? {},

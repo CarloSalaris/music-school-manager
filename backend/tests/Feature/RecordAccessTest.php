@@ -82,6 +82,15 @@ class RecordAccessTest extends TestCase
         $this->getJson("/api/enrollments/{$this->others->id}")->assertNotFound();
     }
 
+    public function test_a_shared_students_other_enrollments_stay_hidden(): void
+    {
+        Enrollment::factory()->create(['student_id' => $this->mine->student_id]); // with another teacher
+
+        $this->getJson('/api/enrollments?'.http_build_query(['filters' => [
+            'student' => ['value' => $this->mine->student_id, 'relative' => 'equals'],
+        ]]))->assertOk()->assertJsonPath('data.*.id', [$this->mine->id]);
+    }
+
     public function test_an_account_without_a_teacher_record_reaches_nothing(): void
     {
         $this->actingAs(User::factory()->create(['role' => Role::Insegnante]));

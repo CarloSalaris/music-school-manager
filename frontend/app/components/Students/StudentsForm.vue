@@ -70,7 +70,9 @@
 
     <!-- Not for whoever only reads students: not sent to them either -->
     <fieldset v-if="!modalStore.readonly" class="min-w-0">
-      <legend :class="LEGEND_CLASS">Indirizzo</legend>
+      <legend class="mb-4 text-sm font-semibold text-muted-color">
+        Indirizzo
+      </legend>
       <div class="grid gap-4 md:grid-cols-10">
         <FormGroup
           class="md:col-span-5"
@@ -103,11 +105,10 @@
     </fieldset>
 
     <!-- Who to contact on the student's behalf: a parent, a guardian, a
-         support administrator. The legend names the section for screen
+         support administrator. The title names the section for screen
          readers, whose "Nome" would otherwise read like the student's -->
-    <fieldset class="flex flex-col gap-4 min-w-0">
-      <legend :class="LEGEND_CLASS">Referente</legend>
-      <div class="grid grid-cols-3 gap-4">
+    <FormSection v-model:open="referenteOpen" title="Referente">
+      <div class="grid grid-cols-2 gap-4">
         <FormGroup
           label="Nome"
           input-id="students-referente-nome"
@@ -183,10 +184,15 @@
           input-id="students-contatto-referente"
         />
       </FormGroup>
-    </fieldset>
+    </FormSection>
 
-    <!-- Stato attivo: spaced like a section, so it doesn't read as the
-         referente's last field -->
+    <StudentsEnrollments
+      v-if="authStore.can('enrollments.view')"
+      :student-id="form.id || undefined"
+    />
+
+    <!-- Stato attivo: spaced like a section, so it doesn't read as part of
+         the one above -->
     <FormGroup
       class="mt-2"
       label="Allievo attivo"
@@ -211,9 +217,8 @@
 </template>
 
 <script setup>
-const LEGEND_CLASS = "text-sm font-semibold text-muted-color mt-2 mb-4";
-
 const modalStore = useModalStore();
+const authStore = useAuthStore();
 
 // The form reads from the ModalStore — it doesn't know it's inside a modal.
 // useModal() has already loaded the data here before opening GlobalModal.
@@ -224,6 +229,17 @@ const errors = computed(() => modalStore.error?.errors ?? {});
 
 // Highlights fields changed from the loaded record (edit only)
 const isFieldDirty = (field) => modalStore.isFieldDirty(field);
+
+// The section starts open when it has something to show, and opens on a
+// validation error, which would stay hidden inside it
+const hasReferente = (values) =>
+  Object.keys(values).some(
+    (field) => field.includes("referente") && values[field],
+  );
+const referenteOpen = ref(hasReferente(form.value));
+watch(errors, (now) => {
+  if (hasReferente(now)) referenteOpen.value = true;
+});
 
 // The form keeps the API's "YYYY-MM-DD" string; DatePicker works with Date
 const dataNascita = computed({
