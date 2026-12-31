@@ -107,7 +107,7 @@
          readers, whose "Nome" would otherwise read like the student's -->
     <fieldset class="flex flex-col gap-4 min-w-0">
       <legend :class="LEGEND_CLASS">Referente</legend>
-      <div class="grid grid-cols-3 gap-4">
+      <div class="grid grid-cols-2 gap-4">
         <FormGroup
           label="Nome"
           input-id="students-referente-nome"
